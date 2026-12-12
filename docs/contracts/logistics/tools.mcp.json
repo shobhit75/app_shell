@@ -1,0 +1,97 @@
+{
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "requiredScope": "tools:read",
+        "requiresApproval": false,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Read the status and current hub of one shipment.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id"
+        ],
+        "type": "object"
+      },
+      "name": "track_shipment",
+      "outputSchema": {
+        "properties": {
+          "hub": {
+            "type": "string"
+          },
+          "shipment_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "status",
+          "hub"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "requiredScope": "tools:write",
+        "requiresApproval": true,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Propose rerouting a shipment to another hub. Requires fleet planner approval.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "new_hub": {
+            "pattern": "^[A-Za-z]{3,30}$",
+            "type": "string"
+          },
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "new_hub"
+        ],
+        "type": "object"
+      },
+      "name": "reroute_shipment",
+      "outputSchema": {
+        "properties": {
+          "action_id": {
+            "type": "string"
+          },
+          "hub": {
+            "type": "string"
+          },
+          "shipment_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "hub",
+          "action_id"
+        ],
+        "type": "object"
+      }
+    }
+  ]
+}

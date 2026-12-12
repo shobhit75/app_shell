@@ -1,0 +1,22 @@
+{
+  "dataset": "itsm-synthetic",
+  "dataset_version": "1.0.0",
+  "generator_version": "1",
+  "seed": 59,
+  "records": 55,
+  "golden_cases": 35,
+  "sha256": {
+    "synthetic.jsonl": "4a050d0b8ef9cb6fe27d1627d8a8bdc470821ecea9c40c5841280d3f582aa22d",
+    "golden.jsonl": "14185bfc1aafb51d107efb9c4494c31191637bace17a34588914e9ce4bfa090a"
+  },
+  "provenance": "100% synthetic. Generated deterministically by engine/synth.py from domains/<name>/domain.yaml (synth: block). Contains no real people, accounts or records.",
+  "transformations": [
+    "template expansion with seeded RNG",
+    "canary injection (cross-tenant, injection, PII, deleted, revoked, conflicting)"
+  ],
+  "limitations": [
+    "Templated language: retrieval results will look better than on messy real text.",
+    "Hash-embedding baseline: lexical, not semantic; validate with a real embedding model before production.",
+    "Two tenants only; scale and skew effects are not represented."
+  ]
+}
