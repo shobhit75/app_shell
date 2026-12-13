@@ -88,7 +88,7 @@ jobs:
           docker run -d --name api -p 8000:8000 ai-core-engine:ci
           for i in $(seq 1 20); do curl -fs localhost:8000/readyz && break; sleep 1; done
           ! docker history --no-trunc ai-core-engine:ci | grep -Ei 'api_key|secret=|password'
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with: {image-ref: "ai-core-engine:ci", severity: "CRITICAL", exit-code: "1", ignore-unfixed: true}
 
   # Optional, separately gated: needs repo secrets and a manual trigger. Never blocks merges.
