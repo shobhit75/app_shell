@@ -5,7 +5,7 @@ x-app: &app
   build: .
   env_file: [{path: .env, required: false}]
   environment:
-    APP_DOMAIN: ${APP_DOMAIN:-fintech}
+    APP_DOMAIN: ${APP_DOMAIN:-enterprisex}
   read_only: true
   tmpfs: [/tmp]
   cap_drop: [ALL]
@@ -23,7 +23,7 @@ services:
     environment:
       APP_API_URL: http://api:8000
       APP_UI_INPROC: "0"
-      APP_DOMAIN: ${APP_DOMAIN:-fintech}
+      APP_DOMAIN: ${APP_DOMAIN:-enterprisex}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health',timeout=2)"]
       interval: 15s

@@ -260,7 +260,7 @@ def test_auth_token_tamper_expiry():
 
 
 def test_domain_spec_rejects_bad_packs():
-    pack = load_domain("fintech", "domains")
+    pack = load_domain("enterprisex", "domains")
     d = pack.spec.model_dump()
     d["roles"] = d["roles"][:3]
     with pytest.raises(Exception):

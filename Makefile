@@ -1,5 +1,5 @@
 PY ?= python
-DOMAIN ?= fintech
+DOMAIN ?= enterprisex
 .PHONY: install test eval eval-all data deck contracts run-api run-ui demo-ui eval-compare scan docker
 install: ; pip install -r requirements-dev.txt
 test: ; $(PY) -m pytest -q

@@ -2,7 +2,7 @@
 operator tooling shows (metrics, audit, correlation ids), verifies containment + core workflow, and writes
 docs/INCIDENT_REPORT.md from the *observed* results.
 
-    python scripts/incident_drill.py [--domain fintech]
+    python scripts/incident_drill.py [--domain enterprisex]
 """
 import argparse
 import asyncio
@@ -21,7 +21,7 @@ from engine.synth import load_dataset, load_golden  # noqa: E402
 
 logging.getLogger("engine").setLevel(logging.CRITICAL)
 ap = argparse.ArgumentParser()
-ap.add_argument("--domain", default="fintech")
+ap.add_argument("--domain", default="enterprisex")
 a = ap.parse_args()
 
 

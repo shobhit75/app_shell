@@ -2,7 +2,7 @@
 
 A multi-domain engine for grounded, secure, agentic AI features. **~95% of the code is identical for every project**;
 a project is a *domain pack* (`domains/<name>/`): schema + roles + tool contracts, the AI-logic function, a synthetic
-dataset, and 5+ job roles. Nine packs ship: `fintech` (full double-entry ledger capstone), `learning` (adaptive learning
+dataset, and 5+ job roles. Nine packs ship: `enterprisex` (full double-entry ledger capstone), `learning` (adaptive learning
 agent: BKT mastery tracing, SM-2 spaced repetition, next-best-activity), `healthcare`, `ecommerce`, `hr`, `logistics`,
 `insurance`, `legal`, `itsm`.
 
@@ -20,8 +20,8 @@ pip install -r requirements-dev.txt
 make test                       # 560+ tests, all 9 domains, mock model
 make eval DOMAIN=learning       # golden-set evaluation + thresholds (exit 1 on failure)
 make demo-ui DOMAIN=learning    # Streamlit, single process, mock model  -> http://localhost:8501
-make run-api DOMAIN=fintech     # FastAPI -> http://localhost:8000/docs
-make deck DOMAIN=fintech        # Marp PDF in reports/ (needs Node)
+make run-api DOMAIN=enterprisex     # FastAPI -> http://localhost:8000/docs
+make deck DOMAIN=enterprisex        # Marp PDF in reports/ (needs Node)
 docker compose up --build       # API + UI, non-root, isolated networks (DOMAIN via APP_DOMAIN)
 ```
 Use a real model by setting `APP_LLM_PROVIDER=openai_compat`, `APP_LLM_BASE_URL`, `APP_LLM_MODEL`, `APP_LLM_API_KEY`
@@ -48,7 +48,7 @@ See [docs/NEW_DOMAIN.md](docs/NEW_DOMAIN.md): copy a pack, edit `domain.yaml` + 
 | 13 API docs (OpenAPI, tool schemas, sequence diagram) | `docs/contracts/<domain>/`, [docs/API.md](docs/API.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | 14 Observability & budgets | `/metrics`, `/v1/ops/budget`, `engine/obs.py` |
 | 15 Incident exercise | `scripts/incident_drill.py` → [docs/INCIDENT_REPORT.md](docs/INCIDENT_REPORT.md) |
-| Capstone (concurrent transfers, duplicate webhooks, failed settlement, reversal) | `domains/fintech/logic.py`, `tests/test_capstone.py` |
+| Capstone (concurrent transfers, duplicate webhooks, failed settlement, reversal) | `domains/enterprisex/logic.py`, `tests/test_capstone.py` |
 
 ## Honest limitations
 - The default embedder is a **deterministic hashing embedder** (lexical, not semantic) so tests/CI/demos need no network.

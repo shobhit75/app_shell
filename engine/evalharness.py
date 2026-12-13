@@ -1,6 +1,6 @@
 """Evaluation harness: golden dataset -> metrics -> thresholds -> report (+ human review queue).
 
-    python -m engine.evalharness --domain fintech --out reports
+    python -m engine.evalharness --domain enterprisex --out reports
 Exit code 1 when any threshold fails; failures of CRITICAL metrics (security/authorization) block release.
 """
 from __future__ import annotations

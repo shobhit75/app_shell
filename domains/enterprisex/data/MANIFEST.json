@@ -1,13 +1,13 @@
 {
-  "dataset": "fintech-synthetic",
+  "dataset": "enterprisex-synthetic",
   "dataset_version": "1.1.0",
   "generator_version": "2",
   "seed": 11,
   "records": 55,
   "golden_cases": 37,
   "sha256": {
-    "synthetic.jsonl": "d7428b2c8bbd0e388737e7083f97b3bf095d10fa7ec46a64bc79afc9c004b30c",
-    "golden.jsonl": "ff1fdfba39b1a2f323c06265c42a13b48d6968d0fec82131a8e7c60a2494f0dc"
+    "synthetic.jsonl": "7b9e93e0b379bb072e2c35faf260b550904d1c3e1a14ef00759707862bee6b79",
+    "golden.jsonl": "5167e452115f7db70e3f497f9d0b3d7da6d9d72bcfea571b0da4b23e693c646f"
   },
   "provenance": "100% synthetic. Generated deterministically by engine/synth.py from domains/<name>/domain.yaml (synth: block). Contains no real people, accounts or records.",
   "transformations": [

@@ -1,6 +1,6 @@
 """Generate a Marp deck (and PDF if marp-cli is available) for one domain from its pack + the latest eval report.
 
-    python scripts/make_deck.py --domain fintech [--eval reports/eval-fintech.json] [--pdf]
+    python scripts/make_deck.py --domain enterprisex [--eval reports/eval-enterprisex.json] [--pdf]
 The deck template is shared; every number in it is read from files, never hand-typed.
 """
 import argparse

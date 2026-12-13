@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        domain: [fintech, learning, healthcare, ecommerce, hr, logistics, insurance, legal, itsm]
+        domain: [enterprisex, learning, healthcare, ecommerce, hr, logistics, insurance, legal, itsm]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -63,7 +63,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        domain: [fintech, learning, healthcare, ecommerce, hr, logistics, insurance, legal, itsm]
+        domain: [enterprisex, learning, healthcare, ecommerce, hr, logistics, insurance, legal, itsm]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -106,4 +106,4 @@ jobs:
           APP_LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
           APP_LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           APP_LLM_MODEL: ${{ vars.LLM_MODEL }}
-        run: python -m engine.evalharness --domain fintech --out reports-live || true
+        run: python -m engine.evalharness --domain enterprisex --out reports-live || true

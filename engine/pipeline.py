@@ -1,6 +1,6 @@
 """Reproducible, resumable ingestion pipeline (JSONL -> validate -> normalize -> dedupe -> chunk -> embed -> index).
 
-    python -m engine.pipeline domains/fintech/data/synthetic.jsonl --domain fintech --db app.db --state .pipeline_state.json
+    python -m engine.pipeline domains/enterprisex/data/synthetic.jsonl --domain enterprisex --db app.db --state .pipeline_state.json
 
 Guarantees
   * Typed validation (pydantic); malformed JSON / invalid rows go to a dead-letter file with a reason.

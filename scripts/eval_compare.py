@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from engine.evalharness import evaluate  # noqa: E402
 
-old, new, domains = sys.argv[1], sys.argv[2], sys.argv[3:] or ["fintech", "learning"]
+old, new, domains = sys.argv[1], sys.argv[2], sys.argv[3:] or ["enterprisex", "learning"]
 rows = []
 for d in domains:
     a, b = evaluate(d, prompt_version=old), evaluate(d, prompt_version=new)

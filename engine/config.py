@@ -23,7 +23,7 @@ def _coerce(value: str, default):
 @dataclass(frozen=True)
 class Settings:
     env: str = "dev"
-    domain: str = "fintech"
+    domain: str = "enterprisex"
     db_path: str = ":memory:"
     # --- model provider (OpenAI-compatible or deterministic mock) ---
     llm_provider: str = "mock"  # mock | openai_compat

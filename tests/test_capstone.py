@@ -12,8 +12,8 @@ from conftest import ROOT, make_rt, principal, role_with, run
 
 @pytest.fixture
 def ledger():
-    rt = make_rt("fintech")
-    spec = importlib.util.spec_from_file_location("fin_logic", ROOT / "domains/fintech/logic.py")
+    rt = make_rt("enterprisex")
+    spec = importlib.util.spec_from_file_location("fin_logic", ROOT / "domains/enterprisex/logic.py")
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     return rt.store, m

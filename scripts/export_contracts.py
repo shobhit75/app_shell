@@ -8,7 +8,7 @@ from engine.api import create_app  # noqa: E402
 from engine.config import Settings  # noqa: E402
 from engine.runtime import build_runtime  # noqa: E402
 
-domain = sys.argv[1] if len(sys.argv) > 1 else "fintech"
+domain = sys.argv[1] if len(sys.argv) > 1 else "enterprisex"
 rt = build_runtime(Settings.from_env(domain=domain, db_path=":memory:", prompt_env="ci"))
 out = Path("docs/contracts") / domain
 out.mkdir(parents=True, exist_ok=True)

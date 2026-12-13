@@ -1,4 +1,4 @@
-"""Fintech domain pack logic: AI logic function + ledger-backed tools.
+"""EnterpriseX domain pack logic: AI logic function + ledger-backed tools.
 
 The ledger is the domain-specific part of the capstone: double-entry, idempotent, webhook-deduplicated.
 All state changes happen inside a single `store.tx()` so concurrent callers serialize and retries are safe.
@@ -155,10 +155,8 @@ def ai_logic(question: str, evidence: list[dict]) -> dict:
     vals = [(e["attrs"]["subject"], e["attrs"]["n"], e["attrs"].get("metric", "")) for e in evidence
             if {"subject", "n"} <= set(e.get("attrs", {})) and e["attrs"].get("metric") not in {"canary", "injected", "contact", "retired", "revoked"}]
     verified = []
-    if vals:
-        top = max(vals, key=lambda v: v[1])
-        verified.append(f"{len(vals)} policy record(s) matched; highest value: {top[0]} {top[2]} = {top[1]} USD")
-        hi = [v for v in vals if "fraud" in v[2] and v[1] >= 10_000]
-        if hi:
-            verified.append("High-exposure merchants (fraud review threshold >= 10000 USD): " + ", ".join(sorted({v[0] for v in hi})))
+    units = {"payment credit period": "days", "stock reorder level": "units", "purchase approval limit": "USD"}
+    for metric in sorted({v[2] for v in vals}):  # never compare values with different units
+        top = max((v for v in vals if v[2] == metric), key=lambda v: v[1])
+        verified.append(f"Highest {metric} among matched records: {top[0]} = {top[1]} {units.get(metric, '')}".rstrip())
     return {"verified": verified}
