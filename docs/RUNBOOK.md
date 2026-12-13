@@ -1,7 +1,7 @@
 # Operations runbook
 
 ## Feature flags / kill switches (env, no redeploy of code)
-`APP_AI_ENABLED=false` → records-only answers, zero model calls · `APP_AGENT_ENABLED=false` → agent runs refuse · `APP_LLM_PROVIDER` / `APP_FALLBACK_PROVIDER` · `APP_RATE_LIMIT_PER_MIN`.
+`APP_AI_ENABLED=false` → records-only answers, zero model calls · `APP_AGENT_ENABLED=false` → agent runs refuse · `APP_AGENT_MODE=single` → roll back from the multi-agent team to the single agent · `APP_LLM_PROVIDER` / `APP_FALLBACK_PROVIDER` · `APP_RATE_LIMIT_PER_MIN`.
 
 ## Prompt / model change process
 1. New file `prompts/<id>.vN.yaml` with `owner`, `version`, `rationale`. 2. Point an environment at it in `prompts/registry.yaml` (dev → ci → prod, separate PRs).

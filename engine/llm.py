@@ -82,6 +82,8 @@ class Provider(Protocol):
 _EVID = re.compile(r"^\[E(\d+)\][^\n]*? :: (.*)$", re.M)
 _QUESTION = re.compile(r"^QUESTION:\s*(.*)$", re.M)
 _SENT = re.compile(r"(?<=[.!?])\s+")
+_SPLIT = re.compile(r"\s*;\s*|(?<=\?)\s+|,?\s+(?:and then|then|and also)\s+|,?\s+and\s+(?=(?:what|how|which|who|when|show|check|"
+                    r"tell|transfer|submit|create|open|book|file|issue|schedule|send|update|request|raise|flag)\b)", re.I)
 
 
 class MockProvider:
@@ -102,6 +104,8 @@ class MockProvider:
             raise self.error
 
     def _answer(self, req: LLMRequest) -> str:
+        if "TASK: ROUTE" in req.system:
+            return json.dumps(self._route(req.user))
         if "TASK: PLAN" in req.system:
             return json.dumps(self._plan(req.user))
         q = (_QUESTION.search(req.user) or [None, ""])[1]
@@ -121,6 +125,30 @@ class MockProvider:
         if "conflict" in req.user.lower() and "CONFLICT_NOTE" in req.user:
             out += " Note: the records conflict; please confirm with the source owner."
         return out
+
+    @staticmethod
+    def _route(user: str) -> dict:
+        """Split on explicit connectors, then give each part to the agent whose tool it can fully fill."""
+        m = re.search(r"^AGENTS:\s*(.*)$", user, re.M)
+        question = (_QUESTION.search(user) or [None, ""])[1]
+        try:
+            agents = json.loads(m.group(1)) if m else []
+        except json.JSONDecodeError:
+            agents = []
+        tasks = []
+        for part in (x.strip(" .,") for x in _SPLIT.split(question)):
+            if not part:
+                continue
+            owner = "researcher"
+            for agent in sorted(agents, key=lambda a: a["name"] != "action"):
+                if any(any(tr.lower() in part.lower() for tr in t.get("triggers", []))
+                       and all(k in t.get("arg_patterns", {}) and re.search(t["arg_patterns"][k], part, re.I)
+                               for k in t.get("input_schema", {}).get("required", []))
+                       for t in agent.get("tools", [])):
+                    owner = agent["name"]
+                    break
+            tasks.append({"agent": owner, "input": part})
+        return {"tasks": tasks}
 
     @staticmethod
     def _plan(user: str) -> dict:

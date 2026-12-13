@@ -50,6 +50,36 @@ sequenceDiagram
   API-->>U: sanitized answer + citations + confidence + "AI-generated" label + verified facts
 ```
 
+## Multi-agent orchestration
+`/v1/agent/runs` runs a team by default (`engine/multiagent.py`, shared by every domain):
+
+```mermaid
+flowchart LR
+  Q[question] --> G[guard] --> S[supervisor]
+  S --> R[researcher: documents, no tools]
+  S --> O[operator: read tools]
+  S --> A[action: proposes writes]
+  R --> V[reviewer] 
+  O --> V
+  A --> V
+  V --> C[composer] --> OUT[succeeded / awaiting_approval / escalated / failed]
+```
+
+| Control | Behaviour |
+|---|---|
+| Supervisor can only split | Sub-tasks must be spans of the question that cover it apart from connectors; otherwise the run escalates |
+| Separation of context | Supervisor and tool agents never see retrieved documents |
+| Least privilege | An agent is offered only if the caller's role holds tools for it |
+| Shared limits | `APP_AGENT_MAX_TASKS` (4), `APP_AGENT_MAX_TOOL_CALLS` (2) across the whole run, tenant token budget |
+| Reviewer (rule-based, no model) | Withholds generated answers with no citations, unsupported numbers, instruction-like or fake "verified" text |
+| Order | Lookups and research run concurrently; proposed writes run afterwards, each with its own approval |
+
+Limits: each sub-task is read on its own, so "look up X and transfer it" has no way to pass a value between agents,
+and pronouns are not resolved. The mock supervisor splits only on `;`, `and then`, `then`, `and also`, question marks
+and `and` before a command word. `/v1/ask` (the Assistant tab) stays a single grounded Q&A call.
+
+`APP_AGENT_MODE=single` restores the one-planner graph below; paused runs can be resumed in either mode.
+
 ## Key design decisions
 - **Authorization happens in code, not in the prompt.** Tenant, role and scope filters are SQL `WHERE` clauses and gateway checks;
   the model never sees data the caller cannot, and never chooses its own permissions.

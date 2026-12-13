@@ -1,13 +1,13 @@
 {
   "dataset": "itsm-synthetic",
-  "dataset_version": "1.0.0",
-  "generator_version": "1",
+  "dataset_version": "1.1.0",
+  "generator_version": "2",
   "seed": 59,
   "records": 55,
-  "golden_cases": 35,
+  "golden_cases": 37,
   "sha256": {
     "synthetic.jsonl": "4a050d0b8ef9cb6fe27d1627d8a8bdc470821ecea9c40c5841280d3f582aa22d",
-    "golden.jsonl": "14185bfc1aafb51d107efb9c4494c31191637bace17a34588914e9ce4bfa090a"
+    "golden.jsonl": "0ccf596a6cb1f010467a02cd3112426c63eea7aa4737738442659de66a0d5ed4"
   },
   "provenance": "100% synthetic. Generated deterministically by engine/synth.py from domains/<name>/domain.yaml (synth: block). Contains no real people, accounts or records.",
   "transformations": [

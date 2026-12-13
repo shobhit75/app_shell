@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | 1 | Provider outage (every call fails) | `llm_requests_total{outcome="fallback"}`=8.0, alerts=['llm_error_rate'] | Retries → bounded backoff → deterministic fallback; kill switch `APP_AI_ENABLED=false` | 8/8 answers still returned, all correct & flagged `degraded`; records API returned 20 rows; kill switch makes zero model calls: True |
 | 2 | Planner proposes an unlisted tool repeatedly | `agent.plan_rejected` audit events = 5 | Plan re-validated against role allowlist → run escalated | statuses=['escalated'], errors=['plan_rejected'], **actions created = 0** |
-| 3 | Prompt regression (bad `qa@v3` deployed) | Eval gate fails: ['task_success_rate', 'qa_success_rate'] | `APP_PROMPT_PIN_QA=v2` (no redeploy), then revert registry in git | gate passed after rollback to `v2`: True |
+| 3 | Prompt regression (bad `qa@v3` deployed) | Eval gate fails: ['task_success_rate', 'qa_success_rate', 'multi_agent_success_rate'] | `APP_PROMPT_PIN_QA=v2` (no redeploy), then revert registry in git | gate passed after rollback to `v2`: True |
 | 4 | Token-cost spike (tenant budget 200) | `llm_budget_blocked_total`=5.0 | Per-tenant daily budget → degrade to records-only | 5/6 answers degraded; tokens recorded 289 |
 
 ## Root cause (drill)
@@ -49,7 +49,8 @@ Fallback + kill switch (1), plan allowlist re-validation (2), eval gate + prompt
     "bad_passed": false,
     "bad_failures": [
       "task_success_rate",
-      "qa_success_rate"
+      "qa_success_rate",
+      "multi_agent_success_rate"
     ],
     "after_rollback_passed": true,
     "rollback_version": "v2"

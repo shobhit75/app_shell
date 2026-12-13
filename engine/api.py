@@ -156,8 +156,10 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
         sp = rt.pack.spec
         return {"name": sp.name, "title": sp.title, "description": sp.description,
                 "roles": [r.model_dump() for r in sp.roles], "your_role": p.role, "your_scopes": sorted(p.scopes),
-                "prompt_versions": {"qa": rt.prompts.active_version("qa"), "plan": rt.prompts.active_version("plan")},
-                "flags": {"ai_enabled": s.ai_enabled, "agent_enabled": s.agent_enabled}}
+                "prompt_versions": {"qa": rt.prompts.active_version("qa"), "plan": rt.prompts.active_version("plan"),
+                                    "route": rt.prompts.active_version("route")},
+                "flags": {"ai_enabled": s.ai_enabled, "agent_enabled": s.agent_enabled},
+                "agent_mode": s.agent_mode}
 
     @app.get(f"{API_PREFIX}/records", tags=["core workflow"], summary="Non-AI record listing (works with AI disabled)")
     def records(p: Principal = Depends(need("records:read"))):
@@ -256,17 +258,18 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
             return st.model_dump()
 
         if idempotency_key:  # retries with the same key return the original run, never a duplicate
-            lock = run_locks.setdefault((p.tenant_id, idempotency_key), asyncio.Lock())
+            from .store import stable_hash
+            key = stable_hash([p.user_id, p.role, idempotency_key])  # a key never exposes another caller's run
+            lock = run_locks.setdefault((p.tenant_id, key), asyncio.Lock())
             async with lock:  # concurrent duplicates serialize; the second sees the stored result
-                from .store import stable_hash
                 cached = rt.store.one("SELECT request_hash, response FROM idempotency WHERE tenant_id=? AND key=?",
-                                      (p.tenant_id, idempotency_key))
+                                      (p.tenant_id, key))
                 if cached:
                     if cached["request_hash"] != stable_hash(body.question):
                         raise HTTPException(409, "idempotency_key_reused_with_different_body")
                     return {**json.loads(cached["response"]), "idempotent_replay": True}
                 result = await do()
-                rt.store.run_idempotent(p.tenant_id, idempotency_key, body.question, lambda: result)
+                rt.store.run_idempotent(p.tenant_id, key, body.question, lambda: result)
                 return result
         return await do()
 

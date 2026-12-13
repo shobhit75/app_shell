@@ -10,7 +10,7 @@ agent: BKT mastery tracing, SM-2 spaced repetition, next-best-activity), `health
 |---|---|
 | FastAPI backend `engine/api.py` (versioned `/v1`) | `domain.yaml` – entities, **≥5 roles → scopes**, tool contracts, synthetic spec |
 | Streamlit UI shell `ui/app.py` | `logic.py` – `ai_logic()` (verified facts) + tool implementations (+ compensators) |
-| RAG, safety, LLM boundary, agent graph, tool gateway | `data/` – versioned synthetic dataset, golden set, `MANIFEST.json` (provenance) |
+| RAG, safety, LLM boundary, multi-agent orchestrator, tool gateway | `data/` – versioned synthetic dataset, golden set, `MANIFEST.json` (provenance) |
 | `pytest` suite (parametrized over every domain) | |
 | GitHub Actions CI/CD, Marp deck generator, Docker | |
 
@@ -39,7 +39,7 @@ See [docs/NEW_DOMAIN.md](docs/NEW_DOMAIN.md): copy a pack, edit `domain.yaml` + 
 | 4 AI security (injection, redaction, allowlists, human approval, audit) | `engine/safety.py`, `engine/tools.py`, [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) |
 | 5 Python data pipeline (typed, dedupe, resumable, dead-letter, provenance) | `engine/pipeline.py`, `domains/*/data/MANIFEST.json` |
 | 6 Separately deployable FastAPI service (health/ready, limits, degradation, metrics) | `engine/api.py`, `engine/runtime.py`, `Dockerfile` |
-| 7 Agent workflow (typed state, bounded, checkpoint, HITL, idempotency) | `engine/agent.py` |
+| 7 Agent workflow (typed state, bounded, checkpoint, HITL, idempotency) | `engine/agent.py`, `engine/multiagent.py` ([multi-agent design](docs/ARCHITECTURE.md#multi-agent-orchestration)) |
 | 8 Tools/MCP (schemas, read vs write, approvals, compensation) | `engine/tools.py` (`/v1/tools` = MCP-style manifest) |
 | 9 Containers & config (non-root, health, limits, mock provider, kill switches) | `Dockerfile`, `docker-compose.yml`, `.env.example` |
 | 10 Versioned prompts, PR review, eval command, rollback | `prompts/registry.yaml`, `CODEOWNERS`, PR template, `make eval-compare`, [docs/RUNBOOK.md](docs/RUNBOOK.md) |

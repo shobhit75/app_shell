@@ -65,6 +65,9 @@ class IllegalTransition(Exception):
 
 
 class AgentRunner:
+    transitions = TRANSITIONS
+    state_cls = AgentState
+
     def __init__(self, settings, store: Store, ask: AskService, llm: LLMService, prompts: PromptRegistry,
                  pack: DomainPack, tools: ToolGateway):
         self.s, self.store, self.ask, self.llm, self.prompts, self.pack, self.tools = settings, store, ask, llm, prompts, pack, tools
@@ -74,7 +77,7 @@ class AgentRunner:
         self.store.save_checkpoint(st.run_id, st.tenant_id, st.steps, st.node, st.model_dump())
 
     def _go(self, st: AgentState, nxt: str) -> None:
-        if st.node in TRANSITIONS and nxt not in TRANSITIONS[st.node]:
+        if st.node in self.transitions and nxt not in self.transitions[st.node]:
             raise IllegalTransition(f"{st.node} -> {nxt}")
         st.trace.append(f"{st.node}->{nxt}")
         if nxt in TERMINAL:
@@ -82,7 +85,7 @@ class AgentRunner:
         st.node = nxt
 
     def start(self, p: Principal, question: str, cid: str) -> AgentState:
-        return AgentState(run_id=new_id(), correlation_id=cid, tenant_id=p.tenant_id, user_id=p.user_id, role=p.role,
+        return self.state_cls(run_id=new_id(), correlation_id=cid, tenant_id=p.tenant_id, user_id=p.user_id, role=p.role,
                           question=question)
 
     # ------------------------------------------------------------------- run
@@ -104,13 +107,23 @@ class AgentRunner:
             self._ckpt(st)
         return st
 
-    async def resume(self, p: Principal, run_id: str) -> AgentState:
+    def load(self, p: Principal, run_id: str) -> AgentState:
         row = self.store.load_checkpoint(run_id, p.tenant_id)  # tenant-scoped: other tenants' runs are invisible
         if row is None:
             raise KeyError(run_id)
-        st = AgentState.model_validate(row["state"])
+        st = self.state_cls.model_validate(row["state"])
         if st.user_id != p.user_id and not p.has("audit:read"):
             raise PermissionError("run belongs to another user")
+        return st
+
+    async def resume(self, p: Principal, run_id: str) -> AgentState:
+        row = self.store.load_checkpoint(run_id, p.tenant_id)
+        if row and row["state"].get("tasks"):  # paused by the multi-agent runner: let it finish its own run
+            from .multiagent import MultiAgentRunner  # local import: multiagent builds on this module
+
+            multi = MultiAgentRunner(self.s, self.store, self.ask, self.llm, self.prompts, self.pack, self.tools)
+            return await multi.resume(p, run_id)
+        st = self.load(p, run_id)
         if st.status == "awaiting_approval":
             ap = self.tools.get_approval(p, st.approval_id)
             if ap["status"] == "pending":

@@ -39,6 +39,7 @@ class Settings:
     # --- feature flags ---
     ai_enabled: bool = True
     agent_enabled: bool = True
+    agent_mode: str = "multi"  # multi (supervisor + specialists) | single (one planner, one tool)
     self_approval: bool = False
     # --- limits ---
     max_question_chars: int = 600
@@ -53,6 +54,7 @@ class Settings:
     tenant_daily_token_budget: int = 200_000
     agent_max_steps: int = 8
     agent_max_tool_calls: int = 2
+    agent_max_tasks: int = 4
     retrieval_k: int = 4
     retrieval_min_score: float = 0.08
     # --- cost / latency budgets (alerts) ---
@@ -82,6 +84,8 @@ class Settings:
         return s
 
     def validate(self) -> None:
+        if self.agent_mode not in ("multi", "single"):
+            raise RuntimeError("APP_AGENT_MODE must be multi or single")
         if self.env == "prod" and self.auth_secret == _DEFAULT_SECRET:
             raise RuntimeError("APP_AUTH_SECRET must be set in prod")
         if self.env == "prod" and self.llm_provider == "mock":

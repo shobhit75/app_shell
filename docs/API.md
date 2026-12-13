@@ -15,7 +15,7 @@ Interactive docs: `/docs`. Every response carries `X-Correlation-ID` (send your 
 | `POST /v1/feedback` | ask | rating −1/0/1 + optional correction |
 | `POST /v1/documents` · `DELETE /v1/documents/{id}` · `POST …/revoke` · `POST /v1/reindex` | docs:write | |
 | `GET /v1/tools` | tools:read | MCP-style manifest filtered to your role |
-| `POST /v1/agent/runs` (+`Idempotency-Key`) · `GET …/{id}` · `POST …/{id}/resume` | ask | checkpointed; write tools pause at `awaiting_approval` |
+| `POST /v1/agent/runs` (+`Idempotency-Key`) · `GET …/{id}` · `POST …/{id}/resume` | ask | multi-agent (`tasks[]` shows each agent); checkpointed; write tools pause at `awaiting_approval` |
 | `GET /v1/approvals` · `POST …/{id}/approve|reject|compensate` | tools:approve | proposer cannot approve own action |
 | `GET /v1/audit` · `GET /v1/ops/budget` | audit:read · ops:read | |
 
@@ -28,7 +28,7 @@ Confidence is a heuristic from retrieval score, numeric grounding and conflicts 
 Refusals (blocked input, insufficient evidence) are **200** with `refused: true`.
 
 **Rate limits:** `APP_RATE_LIMIT_PER_MIN` per tenant:user (default 60); per-tenant daily token budget `APP_TENANT_DAILY_TOKEN_BUDGET`.
-**Idempotency:** `Idempotency-Key` on `POST /v1/agent/runs` replays the original run; approvals are exactly-once on the approval id.
+**Idempotency:** `Idempotency-Key` on `POST /v1/agent/runs` replays the same caller's original run; approvals are exactly-once on the approval id.
 **Retention:** documents carry `retention_until`; expired content is excluded immediately and hard-deleted by purge. `ai_requests` keeps hashes/tokens only.
 **Human approval points:** every `write` tool; compensation also needs `tools:approve`.
 **Known limitations:** see README “Honest limitations”.

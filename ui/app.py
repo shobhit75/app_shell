@@ -92,7 +92,10 @@ with tabs[0]:
 
 # ---------------------------------------------------------------- agent
 with tabs[1]:
-    st.subheader("Agent (tools + human approval)")
+    st.subheader("Agent team (tools + human approval)" if info["agent_mode"] == "multi" else "Agent (tools + human approval)")
+    if info["agent_mode"] == "multi":
+        st.caption("A supervisor splits your request between research, lookup and action agents; a reviewer checks the "
+                   "results. Separate parts with ';' or 'and then'.")
     tools = c.get("/v1/tools", headers=headers).json().get("tools", []) if "tools:read" in scopes else []
     for t in tools:
         kind = "🔒 write (needs approval)" if not t["annotations"]["readOnlyHint"] else "👁 read-only"
@@ -101,6 +104,9 @@ with tabs[1]:
     goal = st.text_input("Ask the agent to do something", key="agent_q")
     if st.button("Run agent") and goal:
         run = c.post("/v1/agent/runs", json={"question": goal}, headers=headers).json()
+        if run.get("tasks"):
+            st.dataframe([{k: t[k] for k in ("id", "agent", "input", "status")} for t in run["tasks"]],
+                         use_container_width=True)
         st.json({k: run.get(k) for k in ("status", "answer", "approval_id", "trace", "warnings", "error")})
         if run.get("status") == "awaiting_approval":
             st.info("A human with approval rights must approve this in the Approvals tab. The run is checkpointed and will resume.")

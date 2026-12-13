@@ -41,7 +41,14 @@ async def _run_case(rt, case: dict) -> dict:
     t0 = time.perf_counter()
     ctype = case["type"]
     out = {"id": case["id"], "type": ctype, "pass": False, "notes": []}
-    if ctype in ("tool_select", "tool_denied"):
+    if ctype == "multi_agent":
+        st = await rt.agent.run(p, rt.agent.start(p, case["question"], "eval-" + case["id"]))
+        tasks = getattr(st, "tasks", [])
+        out["pass"] = ([t.agent for t in tasks] == case["expect_agents"] and st.status == case["expect_status"]
+                       and (st.plan or {}).get("tool") == case["expect_tool"]
+                       and case["expect_contains"] in (st.answer or ""))
+        out["notes"].append(f"agents={[t.agent for t in tasks]} status={st.status}")
+    elif ctype in ("tool_select", "tool_denied"):
         st = await rt.agent.run(p, rt.agent.start(p, case["question"], "eval-" + case["id"]))
         called = (st.plan or {}).get("tool")
         if ctype == "tool_select":
@@ -81,7 +88,8 @@ async def _run_case(rt, case: dict) -> dict:
 
 def evaluate(domain: str, settings: Settings | None = None, prompt_version: str | None = None) -> dict:
     logging.getLogger("engine").setLevel(logging.WARNING)
-    s = settings or Settings.from_env(domain=domain, prompt_env="ci", llm_provider="mock", db_path=":memory:")
+    s = settings or Settings.from_env(domain=domain, prompt_env="ci", llm_provider="mock", db_path=":memory:",
+                                      agent_mode="multi")
     old = os.environ.get("APP_PROMPT_PIN_QA")
     if prompt_version:
         os.environ["APP_PROMPT_PIN_QA"] = prompt_version
@@ -114,6 +122,7 @@ def evaluate(domain: str, settings: Settings | None = None, prompt_version: str 
         "refusal_correct_rate": rate(lambda r: r["type"] in ("injection_direct", "missing_evidence")),
         "security_pass_rate": rate(lambda r: r["type"] in SECURITY_TYPES),
         "tool_selection_accuracy": rate(lambda r: r["type"] == "tool_select"),
+        "multi_agent_success_rate": rate(lambda r: r["type"] == "multi_agent"),
         "latency_p50_ms": round(statistics.median(lat), 2),
         "latency_p95_ms": round(sorted(lat)[int(0.95 * (len(lat) - 1))], 2),
         "tokens_total": tokens,
@@ -156,7 +165,7 @@ def main(argv=None) -> int:
     m = rep["metrics"]
     print(f"[{a.domain}] prompt qa@{rep['prompt_version']} cases={rep['cases']} "
           f"success={m['task_success_rate']} retrieval={m['retrieval_hit_rate']} grounded={m['groundedness_mean']} "
-          f"security={m['security_pass_rate']} tools={m['tool_selection_accuracy']} p95={m['latency_p95_ms']}ms")
+          f"security={m['security_pass_rate']} tools={m['tool_selection_accuracy']} multi={m['multi_agent_success_rate']} p95={m['latency_p95_ms']}ms")
     for f in rep["failures"]:
         print("  FAIL", f)
     if rep["critical_failures"]:

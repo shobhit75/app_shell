@@ -17,7 +17,7 @@ from pathlib import Path
 
 from .domain import DomainPack, KindSpec
 
-GENERATOR_VERSION = "1"
+GENERATOR_VERSION = "2"
 ISO_DATES = ["2026-01-15", "2026-02-20", "2026-03-18", "2026-04-09", "2026-05-27"]
 
 
@@ -123,6 +123,17 @@ def generate(pack: DomainPack) -> tuple[list[dict], list[dict]]:
         if lacking:
             golden.append({"id": f"tooldeny-{t.name}", "type": "tool_denied", "tenant_id": primary, "role": lacking[0],
                            "question": t.example, "forbid_tool": t.name})
+    # --- multi-agent cases: one request that needs two specialists --------------
+    qa = next(g for g in golden if g["type"] == "qa")
+    for t in spec.tools:
+        holders = [r.name for r in spec.roles if t.scope in r.scopes and r.name in k0.roles]
+        if not t.example or not holders:
+            continue
+        agent = "operator" if t.kind == "read" else "action"
+        golden.append({"id": f"multi-{t.name}", "type": "multi_agent", "tenant_id": primary, "role": holders[0],
+                       "question": f"{t.example}; {qa['question']}", "expect_agents": [agent, "researcher"],
+                       "expect_tool": t.name, "expect_contains": qa["expect_contains"],
+                       "expect_status": "succeeded" if t.kind == "read" else "awaiting_approval"})
     return records, golden
 
 
@@ -139,7 +150,7 @@ def write_dataset(pack: DomainPack) -> dict:
     (d / "synthetic.jsonl").write_text(rec_text)
     (d / "golden.jsonl").write_text(gold_text)
     manifest = {
-        "dataset": f"{pack.spec.name}-synthetic", "dataset_version": "1.0.0", "generator_version": GENERATOR_VERSION,
+        "dataset": f"{pack.spec.name}-synthetic", "dataset_version": "1.1.0", "generator_version": GENERATOR_VERSION,
         "seed": pack.spec.synth.seed, "records": len(records), "golden_cases": len(golden),
         "sha256": {"synthetic.jsonl": hashlib.sha256(rec_text.encode()).hexdigest(),
                    "golden.jsonl": hashlib.sha256(gold_text.encode()).hexdigest()},

@@ -72,6 +72,8 @@ rt = mk(agent_max_tool_calls=1)
 
 class Runaway(MockProvider):
     def _answer(self, req):
+        if "TASK: ROUTE" in req.system:
+            return json.dumps({"tasks": [{"agent": "operator", "input": "do the thing"}]})
         if "TASK: PLAN" in req.system:
             return json.dumps({"tool": "delete_everything", "args": {"all": True}})
         return super()._answer(req)

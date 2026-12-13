@@ -3,9 +3,15 @@ import json
 
 import pytest
 
-from conftest import principal, role_with, run
+from conftest import make_rt, principal, role_with, run
 from engine.agent import AgentState, IllegalTransition, TRANSITIONS
 from engine.tools import ToolError
+
+
+@pytest.fixture(params=["single", "multi"])
+def rt(domain, request):
+    """Every agent guarantee must hold in both modes."""
+    return make_rt(domain, agent_mode=request.param)
 
 
 def _tools(rt):
@@ -142,6 +148,8 @@ def test_planner_proposing_forbidden_tool_is_rejected_and_escalated(rt):
 
     class Evil(MockProvider):
         def _answer(self, req):
+            if "TASK: ROUTE" in req.system:  # multi mode: send it to the read-only agent
+                return json.dumps({"tasks": [{"agent": "operator", "input": "please help"}]})
             return json.dumps({"tool": write.name, "args": {}}) if "TASK: PLAN" in req.system else super()._answer(req)
     rt.llm.primary = Evil()
     st = run(rt.agent.run(low, rt.agent.start(low, "please help", "cid-evil")))
@@ -154,13 +162,16 @@ def test_planner_garbage_degrades_to_qa(rt):
 
     class Junk(MockProvider):
         def _answer(self, req):
-            return "not json at all" if "TASK: PLAN" in req.system else super()._answer(req)
+            return "not json at all" if "TASK: PLAN" in req.system or "TASK: ROUTE" in req.system else super()._answer(req)
     rt.llm.primary = Junk()
     from engine.synth import load_golden
     g = next(x for x in load_golden(rt.pack) if x["type"] == "qa")
     p = principal(rt, role_with(rt, "tools:read"))
     st = run(rt.agent.run(p, rt.agent.start(p, g["question"], "cid-junk")))
-    assert st.status == "succeeded" and "planner_unavailable" in st.warnings
+    assert {"planner_unavailable", "supervisor_unavailable"} & set(st.warnings) and st.tool_calls == 0
+    # in multi mode, a role that could have asked for a change is told that none was made
+    expected = "escalated" if rt.settings.agent_mode == "multi" and "tools:write" in p.scopes else "succeeded"
+    assert st.status == expected
 
 
 def test_direct_injection_escalates_agent(rt):

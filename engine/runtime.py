@@ -9,6 +9,7 @@ from .config import Settings
 from .domain import DomainPack, load_domain
 from .embeddings import Embedder, get_embedder
 from .llm import LLMService, Provider
+from .multiagent import MultiAgentRunner
 from .obs import Metrics
 from .prompts import PromptRegistry
 from .rag import RagIndex
@@ -48,7 +49,8 @@ def build_runtime(settings: Settings | None = None, *, primary: Provider | None 
     prompts = PromptRegistry(s.prompts_dir, s.prompt_env)
     tools = ToolGateway(pack, store, s.self_approval)
     ask = AskService(s, store, rag, llm, prompts, pack, metrics)
-    agent = AgentRunner(s, store, ask, llm, prompts, pack, tools)
+    runner = MultiAgentRunner if s.agent_mode == "multi" else AgentRunner
+    agent = runner(s, store, ask, llm, prompts, pack, tools)
     rt = Runtime(s, store, embedder, rag, metrics, llm, prompts, pack, tools, ask, agent, RateLimiter(s.rate_limit_per_min))
     if load_data:
         from .synth import load_dataset  # local import: only needed for demos/tests
