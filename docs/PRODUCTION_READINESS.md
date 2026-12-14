@@ -141,3 +141,30 @@ The AgentSphere Neon project is isolated from Go Together. Production remains
 intentionally blocked: managed OIDC, a real LLM provider, Streamlit hosting,
 backup/restore drills, operational sign-off and production secret configuration
 are still outstanding.
+
+
+### Authenticated Preview API smoke test
+
+A safe, disposable API check is available at `scripts/preview_api_smoke.py`.
+It uses only the standard library, prompts for a short-lived bearer token with
+hidden input (or reads `PREVIEW_BEARER_TOKEN` from the environment), checks
+health/readiness and authentication, ingests a uniquely named synthetic
+document, verifies authorized retrieval and citation, probes another role's
+document visibility when a second role exists, verifies revocation, and
+deletes every document it created in a `finally` block. The token and
+Authorization header are never printed.
+
+Run it from the repository root:
+
+```powershell
+$env:PREVIEW_BASE_URL = "https://agentsphere-pgmqsy25s-shobhits-projects-bf15bb1b.vercel.app"
+python scripts/preview_api_smoke.py
+Remove-Item Env:PREVIEW_BASE_URL
+```
+
+Use a short-lived Preview bearer token with both `docs:write` and `ask`
+scopes. The script does not mint tokens, bypass auth, or change production
+settings. It does not yet validate cross-tenant access using a second tenant
+identity or approval/checkpoint compensation; those remain separate release
+gates. If a cleanup request fails, the script reports the document ID so it
+can be removed through the authenticated API.
