@@ -185,9 +185,13 @@ def main() -> int:
             base_url, "/v1/ask", method="POST", token=token, payload={"question": question}
         )
         report("POST /v1/ask (role-authorized retrieval)", status, 200)
+        cited_sources = [
+            item.get("source_ref") for item in answer.get("citations", [])
+            if isinstance(item, dict)
+        ] if isinstance(answer, dict) else []
         require(status == 200 and isinstance(answer, dict) and not answer.get("refused")
-                and marker in str(answer.get("answer", "")) and answer.get("citations"),
-                "The authorized retrieval did not return the disposable marker with citations.")
+                and source_ref in cited_sources,
+                "The authorized retrieval did not cite the disposable document.")
 
         if other_role:
             restricted_marker = "as_restricted_smoke_" + uuid.uuid4().hex[:12]
