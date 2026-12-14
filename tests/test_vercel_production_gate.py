@@ -6,6 +6,9 @@ from fastapi.testclient import TestClient
 
 def test_vercel_production_entrypoint_is_fail_closed(monkeypatch):
     monkeypatch.setenv("VERCEL_ENV", "production")
+    monkeypatch.setenv("APP_ENV", "dev")
+    monkeypatch.setenv("APP_DOMAIN", "enterprisex")
+    monkeypatch.setenv("APP_PROMPT_ENV", "ci")
     monkeypatch.setenv("APP_AUTH_SECRET", "test-only-not-a-real-secret")
     monkeypatch.setenv("APP_LLM_PROVIDER", "openai_compat")
     monkeypatch.setenv("APP_LLM_API_KEY", "test-only-not-a-real-key")
