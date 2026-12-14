@@ -9,23 +9,25 @@ layout are unchanged.
 
 ## Required Vercel environment variables
 
-Set these as **Preview** variables for the AgentSphere project before expecting
-API requests to work:
+For the isolated **Preview branch only**, set:
 
 - `APP_AUTH_SECRET`: a long, random server-side secret. Never commit it or use
   the development default.
-- `APP_LLM_PROVIDER`: a supported non-mock provider (currently
-  `openai_compat`).
-- `APP_LLM_BASE_URL`, `APP_LLM_MODEL`, and `APP_LLM_API_KEY`: values for
-  that provider. Keep the API key server-side.
+- `APP_ENV=preview`
+- `APP_LLM_PROVIDER=mock` (deterministic test provider; no external API key)
 - `APP_DOMAIN=agentsphere`
-- `APP_PROMPT_ENV=prod`
+- `APP_DB_PATH=/tmp/agentsphere-preview.db`
 
-The entrypoint forces `APP_ENV=prod` on Vercel Preview and Production so that
-the development token-minting endpoints are not exposed on public deployment
-URLs. If the auth secret or non-mock provider is missing, the function returns
-HTTP 503 with a configuration checklist instead of starting with insecure
-development defaults.
+The entrypoint forces `APP_ENV=preview` on Vercel Preview. The shared API
+omits development token-minting routes whenever it runs on Vercel, and the
+preview seeds synthetic data only. If the unique auth secret is missing, the
+function returns HTTP 503 instead of starting with insecure defaults.
+
+For **Production**, the entrypoint forces `APP_ENV=prod` and requires a unique
+`APP_AUTH_SECRET` plus a configured non-mock provider
+(`APP_LLM_PROVIDER=openai_compat`, base URL, model, and server-side API key).
+Production also remains unsuitable until the persistent database limitation
+below is resolved. Do not copy preview variables into Production.
 
 ## Important deployment limitation
 
