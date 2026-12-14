@@ -154,17 +154,32 @@ document visibility when a second role exists, verifies revocation, and
 deletes every document it created in a `finally` block. The token and
 Authorization header are never printed.
 
-Run it from the repository root:
+The preferred path mints a short-lived `ai_builder` token locally
+from the Preview-only `APP_AUTH_SECRET`, without printing or writing the
+secret or generated token. Link this checkout to the existing Vercel
+`agentsphere` project first (select the correct team and project when
+prompted), then run from the repository root:
 
 ```powershell
-$env:PREVIEW_BASE_URL = "https://agentsphere-pgmqsy25s-shobhits-projects-bf15bb1b.vercel.app"
-python scripts/preview_api_smoke.py
+npx vercel link
+$env:PREVIEW_BASE_URL = "https://agentsphere-axglsev98-shobhits-projects-bf15bb1b.vercel.app"
+$env:PREVIEW_MINT_LOCAL_TOKEN = "1"
+npx vercel env run -e preview --git-branch work/agentsphere-production-readiness -- python .\scripts\preview_api_smoke.py
 Remove-Item Env:PREVIEW_BASE_URL
+Remove-Item Env:PREVIEW_MINT_LOCAL_TOKEN
 ```
 
-Use a short-lived Preview bearer token with both `docs:write` and `ask`
-scopes. The script does not mint tokens, bypass auth, or change production
-settings. It does not yet validate cross-tenant access using a second tenant
+Vercel CLI `env run` injects the branch-scoped Preview variables into the
+local process without requiring an environment file. The script uses
+`ai_builder`, not `organization_owner`, and creates a 15-minute token for
+tenant `acme` with only the `ask` and `docs:write` scopes needed for this
+test. It does not mint a token in the deployed app, expose a login route,
+change Production settings, or print either secret or token. See
+https://vercel.com/docs/cli/env for the `env run` command.
+
+Alternatively, set `PREVIEW_BEARER_TOKEN` to a separately issued short-lived
+token with `docs:write` and `ask` scopes and run the script directly. The
+script does not yet validate cross-tenant access using a second tenant
 identity or approval/checkpoint compensation; those remain separate release
-gates. If a cleanup request fails, the script reports the document ID so it
-can be removed through the authenticated API.
+gates. If cleanup fails, it reports the document ID so it can be removed
+through the authenticated API.
