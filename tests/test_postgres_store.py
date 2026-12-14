@@ -135,7 +135,8 @@ def test_write_tool_requires_distinct_human_approval_and_can_be_compensated(pg_s
     assert pack.setup is not None
     pack.setup(pg_store)
     tenant = "acme"  # existing synthetic tenant has the domain's seeded usage-limit entity
-    proposer = Principal(tenant, "builder-1", "ai_builder", frozenset(pack.role_scopes["ai_builder"]))
+    proposer = Principal(tenant, "owner-1", "organization_owner",
+                         frozenset(pack.role_scopes["organization_owner"]))
     approver = Principal(tenant, "owner-2", "organization_owner",
                          frozenset(pack.role_scopes["organization_owner"]))
     gateway = ToolGateway(pack, pg_store)
