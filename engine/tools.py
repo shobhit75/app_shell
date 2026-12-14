@@ -76,7 +76,10 @@ class ToolGateway:
     def _execute(self, decl: ToolDecl, ctx: ToolContext, args: dict) -> dict:
         fn = self.pack.tool_impls[decl.name]
         if decl.kind == "read":
-            fut = _POOL.submit(fn, ctx, args)
+            def scoped_read():
+                with self.store.tenant(ctx.tenant_id):
+                    return fn(ctx, args)
+            fut = _POOL.submit(scoped_read)
             try:
                 out = fut.result(timeout=decl.timeout_s)
             except FutureTimeout:

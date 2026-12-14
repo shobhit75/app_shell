@@ -37,7 +37,12 @@ class Runtime:
 def build_runtime(settings: Settings | None = None, *, primary: Provider | None = None, fallback: Provider | None = None,
                   store: Store | None = None, sleep=None, load_data: bool = False) -> Runtime:
     s = settings or Settings.from_env()
-    store = store or Store(s.db_path)
+    if store is None:
+        if s.database_url:
+            from .pg_store import PostgresStore
+            store = PostgresStore(s.database_url, min_size=s.db_pool_min_size, max_size=s.db_pool_max_size)
+        else:
+            store = Store(s.db_path)
     embedder = get_embedder(s)
     pack = load_domain(s.domain, s.domains_dir)
     if pack.setup:

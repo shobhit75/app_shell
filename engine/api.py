@@ -77,6 +77,32 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
 
     # ------------------------------------------------------------ middleware
     @app.middleware("http")
+    async def tenant_scope(request: Request, call_next):
+        """Bind a verified principal to PostgreSQL's transaction-local RLS context."""
+        tenant_id = None
+        authorization = request.headers.get("Authorization", "")
+        if authorization.lower().startswith("bearer "):
+            try:
+                principal = verify_token(s.auth_secret, authorization[7:].strip(), rt.pack.role_scopes)
+                tenant_id = principal.tenant_id
+            except AuthError:
+                pass  # The standard dependency returns the canonical 401.
+        with rt.store.tenant(tenant_id):
+            response = await call_next(request)
+        # Streaming responses are consumed after call_next returns; re-enter the
+        # tenant scope while their body iterator runs so RLS remains active.
+        if tenant_id and isinstance(response, StreamingResponse):
+            body_iterator = response.body_iterator
+
+            async def tenant_body():
+                with rt.store.tenant(tenant_id):
+                    async for chunk in body_iterator:
+                        yield chunk
+
+            response.body_iterator = tenant_body()
+        return response
+
+    @app.middleware("http")
     async def correlation(request: Request, call_next):
         cid = request.headers.get("X-Correlation-ID") or uuid.uuid4().hex
         if len(cid) > 64 or not cid.replace("-", "").isalnum():
@@ -336,7 +362,13 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
 
 def app_factory() -> FastAPI:  # uvicorn --factory engine.api:app_factory
     rt = build_runtime(Settings.from_env())
-    if rt.settings.env in {"dev", "preview"}:
+    # Local development retains its synthetic demo dataset. Hosted serverless
+    # Preview cold starts must not bulk-ingest records before serving health
+    # checks; seed explicitly only when an operator opts in.
+    hosted_preview = bool(os.getenv("VERCEL_ENV"))
+    explicit_seed = os.getenv("APP_SEED_SYNTHETIC_DATA", "").strip().lower() in {"1", "true", "yes"}
+    should_seed = rt.settings.env in {"dev", "preview"} and (not hosted_preview or explicit_seed)
+    if should_seed:
         from .synth import load_dataset
         load_dataset(rt)
     return create_app(runtime=rt)
