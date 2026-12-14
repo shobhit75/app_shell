@@ -129,36 +129,38 @@ def test_preview_synthetic_seed_is_idempotent_and_searchable(pg_store):
 def test_write_tool_requires_distinct_human_approval_and_can_be_compensated(pg_store):
     from engine.auth import Principal
     from engine.domain import load_domain
-    from engine.tools import ToolGateway
+    from engine.tools import ToolError, ToolGateway
 
     pack = load_domain("agentsphere")
     assert pack.setup is not None
     pack.setup(pg_store)
-    tenant = "approval-" + uuid.uuid4().hex
+    tenant = "acme"  # existing synthetic tenant has the domain's seeded usage-limit entity
     proposer = Principal(tenant, "builder-1", "ai_builder", frozenset(pack.role_scopes["ai_builder"]))
     approver = Principal(tenant, "owner-2", "organization_owner",
                          frozenset(pack.role_scopes["organization_owner"]))
     gateway = ToolGateway(pack, pg_store)
 
     with pg_store.tenant(tenant):
+        original = pg_store.entity_get(tenant, "usage_limit", "default")
         proposal = gateway.propose(
             proposer,
-            "publish_prompt",
-            {"agent_id": "AG-001", "version": "v9", "content": "Use authorized evidence only."},
+            "set_usage_limit",
+            {"daily_tokens": 90000, "daily_spend_cents": 20000},
             correlation_id="approval-test",
         )
         assert proposal["status"] == "pending_approval"
         approval_id = proposal["approval_id"]
-        with pytest.raises(Exception):
+        with pytest.raises(ToolError) as self_approval:
             gateway.decide(proposer, approval_id, True, "self-approval must fail")
+        assert self_approval.value.code == "self_approval_forbidden"
 
         decided = gateway.decide(approver, approval_id, True, "integration test approval")
         assert decided["status"] == "executed"
-        assert pg_store.entity_get(tenant, "agent", "AG-001")["prompt_version"] == "v9"
+        assert pg_store.entity_get(tenant, "usage_limit", "default")["daily_tokens"] == 90000
         compensation = gateway.compensate(approver, approval_id)
         assert compensation["status"] == "compensated"
         assert compensation["outcome"]["restored"] is True
-        assert pg_store.entity_get(tenant, "agent", "AG-001")["prompt_version"] == "v1"
+        assert pg_store.entity_get(tenant, "usage_limit", "default") == original
         assert gateway.get_approval(approver, approval_id)["compensated"] == 1
 
 
