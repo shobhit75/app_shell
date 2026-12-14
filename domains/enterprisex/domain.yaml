@@ -1,12 +1,12 @@
 name: enterprisex
 title: EnterpriseX ERP Copilot
-description: Grounded assistant for vendor terms, stock reorder levels and approval limits, with a double-entry ledger and approval-gated fund transfers.
+description: Enterprise resource planning workflow for procurement, inventory receiving, supplier invoicing, three-way matching, reporting, and a double-entry ledger.
 guidance: >
   Amounts are in USD unless stated. Never invent balances or limits; balances come only from the ledger tools.
-capstone: "Concurrent transfers, duplicate payment webhooks, failed settlement and reversal; the ledger must stay balanced and retries must never debit or credit twice."
+capstone: "Purchase-to-pay: approve a purchase order, receive goods, three-way match a supplier invoice, post stock and balanced journal entries atomically, and compensate safely on failure."
 roles:
   - {name: sales_user,           description: Sales user,                scopes: [ask, records:read]}
-  - {name: warehouse_operator,      description: Warehouse operator,                 scopes: [ask, records:read, tools:read]}
+  - {name: warehouse_operator,      description: Warehouse operator; records approved goods receipts,                 scopes: [ask, records:read, tools:read, tools:write]}
   - {name: procurement_officer,        description: Procurement officer,              scopes: [ask, records:read, tools:read, tools:write, docs:write]}
   - {name: finance_officer,    description: Finance officer; approves money movement,          scopes: [ask, records:read, tools:read, tools:write, tools:approve, docs:write, ops:read]}
   - {name: erp_administrator,            description: ERP administrator; read-only audit and operations,     scopes: [ask, records:read, tools:read, audit:read, ops:read]}
@@ -15,6 +15,12 @@ entities:
   Account:  {id: string, tenant_id: string, balance_cents: integer}
   Transfer: {id: string, src: string, dst: string, amount_cents: integer, status: "pending|settled|failed|reversed"}
   LedgerEntry: {txn_id: string, account_id: string, amount_cents: integer}
+  Vendor: {id: string, tenant_id: string, name: string, payment_terms_days: integer}
+  PurchaseOrder: {id: string, vendor_id: string, status: "draft|pending_approval|approved|partially_received|received"}
+  GoodsReceipt: {id: string, purchase_order_id: string, warehouse: string, status: string}
+  SupplierInvoice: {id: string, vendor_id: string, purchase_order_id: string, status: "registered|posted"}
+  StockMovement: {id: string, sku: string, quantity: integer, value_cents: integer}
+  JournalEntry: {id: string, reference_id: string, debit_cents: integer, credit_cents: integer}
 tools:
   - name: get_account_balance
     description: Read the ledger balance of one account in the caller's tenant.

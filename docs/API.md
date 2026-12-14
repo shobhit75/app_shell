@@ -19,6 +19,23 @@ Interactive docs: `/docs`. Every response carries `X-Correlation-ID` (send your 
 | `GET /v1/approvals` · `POST …/{id}/approve|reject|compensate` | tools:approve | proposer cannot approve own action |
 | `GET /v1/audit` · `GET /v1/ops/budget` | audit:read · ops:read | |
 
+## EnterpriseX ERP endpoints
+
+These routes are mounted only for the `enterprisex` domain and remain available when AI and agents are disabled. They implement the authoritative purchase-to-pay flow documented in [p2p-workflow.md](p2p-workflow.md).
+
+The `agentsphere` domain uses the shared `/v1/tools`, `/v1/agent`, `/v1/approvals`, `/v1/documents`, and `/v1/ops/budget` surfaces for tenant-scoped agent governance. Its domain-specific behavior is documented in [agentsphere-workflow.md](agentsphere-workflow.md).
+
+| Endpoint | Scope | Notes |
+|---|---|---|
+| `GET/POST /v1/erp/vendors` | records:read / tools:write | tenant-scoped vendor master |
+| `POST /v1/erp/purchase-orders` (+`Idempotency-Key`) | tools:write | creates a draft PO with integer-cent prices |
+| `GET /v1/erp/purchase-orders/{id}` · `POST …/submit` | records:read / tools:write | draft → pending approval |
+| `POST /v1/erp/purchase-orders/{id}/approve` | tools:approve | different-user approval required |
+| `POST /v1/erp/purchase-orders/{id}/receipts` (+`Idempotency-Key`) | tools:write | rejects over-receipt and wrong warehouse |
+| `POST /v1/erp/invoices` (+`Idempotency-Key`) · `GET …/{id}` | tools:write / records:read | unique vendor invoice number |
+| `POST /v1/erp/invoices/{id}/match-and-post` (+`Idempotency-Key`) | tools:approve | three-way match, stock movement, balanced journal |
+| `GET /v1/erp/purchase-orders/{id}/status` | records:read | consolidated PO, invoice, and stock view |
+
 **Ask response:** `answer` (generated, sanitized) · `citations[]` (`tag`,`source_ref`,`score`,`snippet`) · `verified_facts[]` (computed) ·
 `confidence` · `groundedness` · `warnings[]` (e.g. `conflicting_records`, `quarantined_document:…`, `degraded:…`) · `label` · `correlation_id` · `prompt_version`.
 Confidence is a heuristic from retrieval score, numeric grounding and conflicts – **not a probability of correctness**.

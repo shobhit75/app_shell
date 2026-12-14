@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import sqlite3
 
+from domains.enterprisex.p2p import setup as setup_p2p
 from engine.tools import ToolError
 
 CLEARING = "SYS-CLEARING"
@@ -19,6 +20,7 @@ class LedgerError(Exception):
 
 
 def setup(store) -> None:
+    setup_p2p(store)
     store.execute("""CREATE TABLE IF NOT EXISTS ledger_accounts (
         tenant_id TEXT NOT NULL, id TEXT NOT NULL, balance INTEGER NOT NULL, opening INTEGER NOT NULL DEFAULT 0,
         system INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (tenant_id, id),

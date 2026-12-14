@@ -1,6 +1,6 @@
 """Capstone: ledger stays balanced and retries never double-apply.
 
-Fintech ledger scenarios + a cross-domain concurrency test (same approval decided by many threads)."""
+EnterpriseX ledger scenarios + a cross-domain concurrency test (same approval decided by many threads)."""
 import importlib.util
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -13,7 +13,7 @@ from conftest import ROOT, make_rt, principal, role_with, run
 @pytest.fixture
 def ledger():
     rt = make_rt("enterprisex")
-    spec = importlib.util.spec_from_file_location("fin_logic", ROOT / "domains/enterprisex/logic.py")
+    spec = importlib.util.spec_from_file_location("enterprisex_logic", ROOT / "domains/enterprisex/logic.py")
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     return rt.store, m

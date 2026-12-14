@@ -21,6 +21,7 @@ from .obs import budget_alerts
 from .runtime import Runtime, build_runtime
 from .store import IdempotencyConflict
 from .tools import ToolError
+from .erp_api import register_enterprisex_routes
 
 API_PREFIX = "/v1"
 
@@ -325,6 +326,9 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
     def budget(p: Principal = Depends(need("ops:read"))):
         return {"alerts": budget_alerts(rt.metrics, s), "p95_latency_ms": round(rt.metrics.p95_latency(), 1),
                 "tokens_used_today": rt.store.tokens_used_today(p.tenant_id), "tenant_budget": s.tenant_daily_token_budget}
+
+    if rt.pack.spec.name == "enterprisex":
+        register_enterprisex_routes(app, rt, principal, need)
 
     return app
 
