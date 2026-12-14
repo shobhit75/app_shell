@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """Run a safe, authenticated smoke test against the AgentSphere Preview API.
 
-The bearer token is read from PREVIEW_BEARER_TOKEN or prompted with input hidden.
+Authentication options:
+- PREVIEW_BEARER_TOKEN: use a short-lived token supplied outside this script.
+- PREVIEW_MINT_LOCAL_TOKEN=1: mint a 15-minute token locally from APP_AUTH_SECRET
+  supplied by Vercel CLI env run. The secret and token are never printed or saved.
+- Otherwise, prompt for a token with input hidden.
+
 The script creates disposable synthetic documents and deletes them in a finally block.
 It never prints the token or raw Authorization header.
 """
@@ -15,7 +20,12 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from pathlib import Path
 from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 
 def api_request(
@@ -89,9 +99,28 @@ def main() -> int:
                 parsed.path in {"", "/"} and not parsed.query and not parsed.fragment,
                 "PREVIEW_BASE_URL must be a plain origin URL without credentials, path, query, or fragment.")
 
-        token = os.environ.get("PREVIEW_BEARER_TOKEN") or getpass.getpass(
-            "Short-lived AgentSphere Preview bearer token (input hidden): "
-        ).strip()
+        token = os.environ.get("PREVIEW_BEARER_TOKEN", "").strip()
+        if not token and os.environ.get("PREVIEW_MINT_LOCAL_TOKEN") == "1":
+            secret = os.environ.get("APP_AUTH_SECRET", "")
+            require(bool(secret), (
+                "APP_AUTH_SECRET was not supplied to this process. Run this script "
+                "through Vercel CLI env run for the AgentSphere Preview branch."
+            ))
+            # ai_builder is least-privilege for this test: ask + docs:write only.
+            from engine.auth import issue_token
+
+            token = issue_token(
+                secret=secret,
+                tenant_id="acme",
+                user_id="preview-smoke-" + uuid.uuid4().hex[:12],
+                role="ai_builder",
+                ttl_s=900,
+            )
+            print("Using a locally minted 15-minute Preview token (tenant=acme, role=ai_builder).")
+        elif not token:
+            token = getpass.getpass(
+                "Short-lived AgentSphere Preview bearer token (input hidden): "
+            ).strip()
         require(bool(token), "No bearer token supplied.")
         status, health = api_request(base_url, "/healthz")
         report("GET /healthz", status, 200)
