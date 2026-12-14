@@ -20,8 +20,12 @@ class PostgresStore(Store):
     is_postgres = True
 
     def __init__(self, database_url: str, *, min_size: int = 1, max_size: int = 2, timeout: float = 10.0):
-        if not database_url.startswith(("postgres://", "postgresql://")):
-            raise RuntimeError("A PostgreSQL APP_DATABASE_URL is required")
+        if not database_url or not (
+            database_url.startswith(("postgres://", "postgresql://"))
+            or "dbname=" in database_url
+            or "host=" in database_url
+        ):
+            raise RuntimeError("A PostgreSQL APP_DATABASE_URL or libpq DSN is required")
         if min_size < 1 or max_size < min_size:
             raise ValueError("Invalid PostgreSQL pool limits")
         self.path = "<postgres>"
