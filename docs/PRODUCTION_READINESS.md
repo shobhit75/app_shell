@@ -33,9 +33,19 @@ into a production service.
 - Migrations are applied separately with `APP_DATABASE_MIGRATION_URL` using
   `python scripts/migrate.py`. Never add this privileged URL to the Vercel
   runtime. Set `APP_DATABASE_URL` to the least-privilege application role.
-- Complete live Neon preview smoke tests for document ingestion, role
-  filtering, tenant isolation, idempotency, approvals, checkpoint resume and
-  rollback, then rehearse backup/restore and connection-limit runbooks.
+- Verified the current Vercel Preview: `/healthz` returned HTTP 200 and
+  `/readyz` returned HTTP 200 with `db=true`.
+- Verified live Neon tenant isolation as `agentsphere_app`: `bypass_rls=false`,
+  a row written under tenant A was invisible under tenant B, and the test row
+  was cleaned up. The CI PostgreSQL integration suite also passed transaction
+  rollback/pool reuse and idempotent entity-seed tests.
+- The CI live-smoke job is not wired to Neon credentials and was skipped;
+  the health and tenant-isolation checks above were executed directly against
+  the dedicated Preview deployment and Neon branch.
+- Still complete end-to-end API tests for document ingestion/role filtering,
+  approval atomicity, and checkpoint resume/rollback against the Preview DB.
+- Rehearse managed database backup/restore, migration rollback, connection
+  pooling, and connection-limit runbooks.
 
 ### 2. Production identity
 
@@ -81,8 +91,8 @@ into a production service.
 
 ## Decisions still required
 
-The dedicated Neon AgentSphere project is created in Singapore. The preview
-application role and branch-scoped connection are being wired separately.
+The dedicated Neon AgentSphere project is created in Singapore, and the
+branch-scoped preview connection uses the non-admin `agentsphere_app` role.
 Still required:
 - identity provider/tenant and the authoritative tenant/role claim mapping;
 - OpenAI-compatible model provider, endpoint, model, and budget;
