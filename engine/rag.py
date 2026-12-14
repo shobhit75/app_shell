@@ -165,17 +165,7 @@ class RagIndex:
     def retrieve(self, query: str, *, tenant_id: str, role: str, k: int = 4, min_score: float = 0.0) -> list[Hit]:
         qv = self.embedder.embed([query])[0]
         qtoks = set(tokenize(query)) if getattr(self.embedder, "lexical", False) else None
-        role_filter = (
-            "AND (%s = ANY(d.access_roles) OR '*' = ANY(d.access_roles))"
-            if getattr(self.store, "is_postgres", False)
-            else "AND EXISTS (SELECT 1 FROM json_each(d.access_roles) WHERE value = ? OR value = '*')"
-        )
-        params = (tenant_id, tenant_id, utcnow(), self.embedder.version, role) if getattr(
-            self.store, "is_postgres", False
-        ) else (tenant_id, tenant_id, utcnow(), self.embedder.version, role)
-        # nosec B608 - role_filter is selected from fixed backend constants; all data stays parameterized.
-        rows = self.store.query(
-            """
+        base_sql = """
             SELECT c.id AS chunk_id, c.doc_id, c.text, c.embedding, d.source_ref, d.title, d.kind, d.attrs
             FROM chunks c JOIN documents d ON d.id = c.doc_id
             WHERE c.tenant_id = ? AND d.tenant_id = ?
@@ -183,8 +173,12 @@ class RagIndex:
               AND c.revoked = 0 AND d.revoked = 0
               AND (d.retention_until IS NULL OR d.retention_until > ?)
               AND c.embed_version = ?
-            """ + role_filter,
-            params)
+        """
+        if getattr(self.store, "is_postgres", False):
+            sql = base_sql + " AND (%s = ANY(d.access_roles) OR '*' = ANY(d.access_roles))"
+        else:
+            sql = base_sql + " AND EXISTS (SELECT 1 FROM json_each(d.access_roles) WHERE value = ? OR value = '*')"
+        rows = self.store.query(sql, (tenant_id, tenant_id, utcnow(), self.embedder.version, role))
         best: dict[str, Hit] = {}
         for r in rows:
             if qtoks is not None and not (qtoks & set(tokenize(r["text"]))):
@@ -196,22 +190,21 @@ class RagIndex:
                 continue
             cur = best.get(r["doc_id"])
             if cur is None or score > cur.score:
-                best[r["doc_id"]] = Hit(r["chunk_id"], r["doc_id"], r["source_ref"], r["title"], r["kind"], r["text"],
-                                        score, json.loads(r["attrs"]))
+                best[r["doc_id"]] = Hit(
+                    r["chunk_id"], r["doc_id"], r["source_ref"], r["title"], r["kind"], r["text"],
+                    score, json.loads(r["attrs"])
+                )
         return sorted(best.values(), key=lambda h: (-h.score, h.doc_id))[:k]
 
     def list_documents(self, tenant_id: str, role: str, limit: int = 50) -> list[dict]:
         """Core non-AI workflow: role-filtered record listing (works with AI fully disabled)."""
-        role_filter = (
-            "AND (%s = ANY(d.access_roles) OR '*' = ANY(d.access_roles))"
-            if getattr(self.store, "is_postgres", False)
-            else "AND EXISTS (SELECT 1 FROM json_each(d.access_roles) WHERE value=? OR value='*')"
-        )
-        params = (tenant_id, utcnow(), role, limit)
-        # nosec B608 - role_filter is selected from fixed backend constants; all data stays parameterized.
-        rows = self.store.query(
-            """SELECT id, source_ref, title, kind, version, updated_at FROM documents d
-               WHERE tenant_id=? AND deleted_at IS NULL AND revoked=0
-                 AND (retention_until IS NULL OR retention_until > ?) """ + role_filter +
-            " ORDER BY source_ref LIMIT ?", params)
-        return rows
+        base_sql = """
+            SELECT id, source_ref, title, kind, version, updated_at FROM documents d
+            WHERE tenant_id=? AND deleted_at IS NULL AND revoked=0
+              AND (retention_until IS NULL OR retention_until > ?)
+        """
+        if getattr(self.store, "is_postgres", False):
+            sql = base_sql + " AND (%s = ANY(d.access_roles) OR '*' = ANY(d.access_roles)) ORDER BY source_ref LIMIT ?"
+        else:
+            sql = base_sql + " AND EXISTS (SELECT 1 FROM json_each(d.access_roles) WHERE value=? OR value='*') ORDER BY source_ref LIMIT ?"
+        return self.store.query(sql, (tenant_id, utcnow(), role, limit))
