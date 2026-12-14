@@ -66,6 +66,26 @@ into a production service.
 - CI verifies seeding idempotency, retrieval and role filtering, tenant isolation,
   human approval/compensation, and checkpoint persistence using PostgreSQL.
 
+#### Live Preview verification (2026-12-14)
+
+- The Neon Preview database already contained the full committed fixture before
+  this guarded command was added: 30 `acme` documents and 25 `globex`
+  documents, with 55 matching chunks. No duplicate bulk insert was performed.
+- The `acme` set contains 28 active documents, one deleted canary and one
+  revoked canary. Both inactive canaries have zero retrievable active chunks.
+- The `agentsphere_app` role reports `bypass_rls=false`; all embeddings are
+  pgvector(256). A vector similarity query ranked
+  `acme/agent_policy/00` first, and `workflow_operator` sees zero rows for
+  the restricted `acme/retention_policy/00` document.
+- A live tenant-boundary check returned zero `globex` rows from the `acme`
+  context. A separate synthetic validation tenant was used to verify the
+  persisted approval `pending → executed → compensated` state, cancelled
+  action record, restored usage-limit value, and checkpoint visibility; the
+  approval/checkpoint rows were invisible after switching to `acme`.
+- The CI PostgreSQL job exercises the actual Python Store/RAG/tool code,
+  including two passes over the synthetic dataset, approval separation and
+  compensation, and checkpoint isolation.
+
 ### 2. Production identity
 
 - Replace production use of self-issued HMAC bearer tokens with a verified
