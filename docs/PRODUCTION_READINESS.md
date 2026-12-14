@@ -154,28 +154,43 @@ document visibility when a second role exists, verifies revocation, and
 deletes every document it created in a `finally` block. The token and
 Authorization header are never printed.
 
-The preferred path mints a short-lived `ai_builder` token locally
-from the Preview-only `APP_AUTH_SECRET`, without printing or writing the
-secret or generated token. Link this checkout to the existing Vercel
-`agentsphere` project first (select the correct team and project when
-prompted), then run from the repository root:
+The preferred path is the Terraform-managed Preview secret in
+`infra/vercel-preview/`. That stack adopts the existing branch-scoped
+`APP_AUTH_SECRET` entry using the Vercel provider's write-only import mode,
+generates a new 64-character secret, and updates only the Preview target for
+`work/agentsphere-production-readiness`. It does not change Production or
+`APP_DATABASE_URL`. Follow
+[`infra/vercel-preview/README.md`](../infra/vercel-preview/README.md) to
+initialize Terraform, import the existing variable, inspect the plan, and
+apply the Preview-only update.
+
+After applying, redeploy the Preview branch so the new environment variable is
+included in the deployment. From the repository root, set the matching
+secret into the local PowerShell process from the sensitive Terraform output
+and run the smoke test:
 
 ```powershell
-npx vercel link
-$env:PREVIEW_BASE_URL = "https://agentsphere-axglsev98-shobhits-projects-bf15bb1b.vercel.app"
+$env:APP_AUTH_SECRET = terraform -chdir=infra/vercel-preview output -raw app_auth_secret
+$env:PREVIEW_BASE_URL = "https://YOUR-NEW-PREVIEW-URL.vercel.app"
 $env:PREVIEW_MINT_LOCAL_TOKEN = "1"
-npx vercel env run -e preview --git-branch work/agentsphere-production-readiness -- python .\scripts\preview_api_smoke.py
-Remove-Item Env:PREVIEW_BASE_URL
-Remove-Item Env:PREVIEW_MINT_LOCAL_TOKEN
+
+try {
+    python .\scripts\preview_api_smoke.py
+}
+finally {
+    Remove-Item Env:APP_AUTH_SECRET -ErrorAction SilentlyContinue
+    Remove-Item Env:PREVIEW_BASE_URL -ErrorAction SilentlyContinue
+    Remove-Item Env:PREVIEW_MINT_LOCAL_TOKEN -ErrorAction SilentlyContinue
+}
 ```
 
-Vercel CLI `env run` injects the branch-scoped Preview variables into the
-local process without requiring an environment file. The script uses
-`ai_builder`, not `organization_owner`, and creates a 15-minute token for
-tenant `acme` with only the `ask` and `docs:write` scopes needed for this
-test. It does not mint a token in the deployed app, expose a login route,
-change Production settings, or print either secret or token. See
-https://vercel.com/docs/cli/env for the `env run` command.
+The script uses `ai_builder`, not `organization_owner`, and creates a
+15-minute token for tenant `acme` with only the `ask` and `docs:write`
+scopes needed for this test. It does not mint a token in the deployed app,
+expose a login route, change Production settings, or print either secret or
+token. The local Terraform state is itself sensitive because it retains the
+generated password; it stays under the ignored `.secrets/` directory and
+must never be committed or shared.
 
 Alternatively, set `PREVIEW_BEARER_TOKEN` to a separately issued short-lived
 token with `docs:write` and `ask` scopes and run the script directly. The
