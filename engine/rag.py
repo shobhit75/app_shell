@@ -165,20 +165,35 @@ class RagIndex:
     def retrieve(self, query: str, *, tenant_id: str, role: str, k: int = 4, min_score: float = 0.0) -> list[Hit]:
         qv = self.embedder.embed([query])[0]
         qtoks = set(tokenize(query)) if getattr(self.embedder, "lexical", False) else None
-        base_sql = """
-            SELECT c.id AS chunk_id, c.doc_id, c.text, c.embedding, d.source_ref, d.title, d.kind, d.attrs
-            FROM chunks c JOIN documents d ON d.id = c.doc_id
-            WHERE c.tenant_id = ? AND d.tenant_id = ?
-              AND c.deleted_at IS NULL AND d.deleted_at IS NULL
-              AND c.revoked = 0 AND d.revoked = 0
-              AND (d.retention_until IS NULL OR d.retention_until > ?)
-              AND c.embed_version = ?
-        """
+        params = (tenant_id, tenant_id, utcnow(), self.embedder.version, role)
         if getattr(self.store, "is_postgres", False):
-            sql = base_sql + " AND (%s = ANY(d.access_roles) OR '*' = ANY(d.access_roles))"
+            rows = self.store.query(
+                """
+                SELECT c.id AS chunk_id, c.doc_id, c.text, c.embedding, d.source_ref, d.title, d.kind, d.attrs
+                FROM chunks c JOIN documents d ON d.id = c.doc_id
+                WHERE c.tenant_id = ? AND d.tenant_id = ?
+                  AND c.deleted_at IS NULL AND d.deleted_at IS NULL
+                  AND c.revoked = 0 AND d.revoked = 0
+                  AND (d.retention_until IS NULL OR d.retention_until > ?)
+                  AND c.embed_version = ?
+                  AND (%s = ANY(d.access_roles) OR '*' = ANY(d.access_roles))
+                """,
+                params,
+            )
         else:
-            sql = base_sql + " AND EXISTS (SELECT 1 FROM json_each(d.access_roles) WHERE value = ? OR value = '*')"
-        rows = self.store.query(sql, (tenant_id, tenant_id, utcnow(), self.embedder.version, role))
+            rows = self.store.query(
+                """
+                SELECT c.id AS chunk_id, c.doc_id, c.text, c.embedding, d.source_ref, d.title, d.kind, d.attrs
+                FROM chunks c JOIN documents d ON d.id = c.doc_id
+                WHERE c.tenant_id = ? AND d.tenant_id = ?
+                  AND c.deleted_at IS NULL AND d.deleted_at IS NULL
+                  AND c.revoked = 0 AND d.revoked = 0
+                  AND (d.retention_until IS NULL OR d.retention_until > ?)
+                  AND c.embed_version = ?
+                  AND EXISTS (SELECT 1 FROM json_each(d.access_roles) WHERE value = ? OR value = '*')
+                """,
+                params,
+            )
         best: dict[str, Hit] = {}
         for r in rows:
             if qtoks is not None and not (qtoks & set(tokenize(r["text"]))):
@@ -198,13 +213,25 @@ class RagIndex:
 
     def list_documents(self, tenant_id: str, role: str, limit: int = 50) -> list[dict]:
         """Core non-AI workflow: role-filtered record listing (works with AI fully disabled)."""
-        base_sql = """
-            SELECT id, source_ref, title, kind, version, updated_at FROM documents d
-            WHERE tenant_id=? AND deleted_at IS NULL AND revoked=0
-              AND (retention_until IS NULL OR retention_until > ?)
-        """
+        common = (tenant_id, utcnow(), role, limit)
         if getattr(self.store, "is_postgres", False):
-            sql = base_sql + " AND (%s = ANY(d.access_roles) OR '*' = ANY(d.access_roles)) ORDER BY source_ref LIMIT ?"
-        else:
-            sql = base_sql + " AND EXISTS (SELECT 1 FROM json_each(d.access_roles) WHERE value=? OR value='*') ORDER BY source_ref LIMIT ?"
-        return self.store.query(sql, (tenant_id, utcnow(), role, limit))
+            return self.store.query(
+                """
+                SELECT id, source_ref, title, kind, version, updated_at FROM documents d
+                WHERE tenant_id = ? AND deleted_at IS NULL AND revoked = 0
+                  AND (retention_until IS NULL OR retention_until > ?)
+                  AND (%s = ANY(d.access_roles) OR '*' = ANY(d.access_roles))
+                ORDER BY source_ref LIMIT ?
+                """,
+                common,
+            )
+        return self.store.query(
+            """
+            SELECT id, source_ref, title, kind, version, updated_at FROM documents d
+            WHERE tenant_id = ? AND deleted_at IS NULL AND revoked = 0
+              AND (retention_until IS NULL OR retention_until > ?)
+              AND EXISTS (SELECT 1 FROM json_each(d.access_roles) WHERE value = ? OR value = '*')
+            ORDER BY source_ref LIMIT ?
+            """,
+            common,
+        )
