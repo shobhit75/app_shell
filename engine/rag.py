@@ -100,24 +100,27 @@ class RagIndex:
         retention = None
         if retention_days:
             retention = (datetime.now(timezone.utc) + timedelta(days=retention_days)).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+        roles_value = roles if getattr(self.store, "is_postgres", False) else json.dumps(roles)
         with self.store.tx():
             if existing:
                 self.store.execute("DELETE FROM chunks WHERE doc_id=?", (did,))
                 self.store.execute(
                     "UPDATE documents SET title=?, kind=?, content_hash=?, access_roles=?, attrs=?, retention_until=?, "
                     "revoked=0, version=version+1, updated_at=? WHERE id=?",
-                    (title, kind, content_hash, json.dumps(roles), json.dumps(attrs), retention, utcnow(), did))
+                    (title, kind, content_hash, roles_value, json.dumps(attrs), retention, utcnow(), did))
                 status = "updated"
             else:
                 self.store.execute(
                     "INSERT INTO documents (id, tenant_id, source_ref, title, kind, content_hash, access_roles, attrs, "
                     "retention_until, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                    (did, tenant_id, source_ref, title, kind, content_hash, json.dumps(roles), json.dumps(attrs),
+                    (did, tenant_id, source_ref, title, kind, content_hash, roles_value, json.dumps(attrs),
                      retention, utcnow()))
                 status = "created"
             for i, (c, v) in enumerate(zip(chunks, vectors)):
                 self.store.execute(
-                    "INSERT INTO chunks (id, doc_id, tenant_id, ord, text, embedding, embed_version) VALUES (?,?,?,?,?,?,?)",
+                    ("INSERT INTO chunks (id, doc_id, tenant_id, ord, text, embedding, embed_version) "
+                     "VALUES (?,?,?,?,?,?::vector,?)" if getattr(self.store, "is_postgres", False)
+                     else "INSERT INTO chunks (id, doc_id, tenant_id, ord, text, embedding, embed_version) VALUES (?,?,?,?,?,?,?)"),
                     (new_id(), did, tenant_id, i, c, json.dumps(v), self.embedder.version))
         return {"status": status, "doc_id": did, "chunks": len(chunks)}
 
@@ -152,14 +155,24 @@ class RagIndex:
         vecs = self.embedder.embed([r["text"] for r in rows])
         with self.store.tx():
             for r, v in zip(rows, vecs):
-                self.store.execute("UPDATE chunks SET embedding=?, embed_version=? WHERE id=?",
-                                   (json.dumps(v), self.embedder.version, r["id"]))
+                sql = ("UPDATE chunks SET embedding=?::vector, embed_version=? WHERE id=?"
+                       if getattr(self.store, "is_postgres", False)
+                       else "UPDATE chunks SET embedding=?, embed_version=? WHERE id=?")
+                self.store.execute(sql, (json.dumps(v), self.embedder.version, r["id"]))
         return {"reindexed_chunks": len(rows)}
 
     # -------------------------------------------------------------- retrieve
     def retrieve(self, query: str, *, tenant_id: str, role: str, k: int = 4, min_score: float = 0.0) -> list[Hit]:
         qv = self.embedder.embed([query])[0]
         qtoks = set(tokenize(query)) if getattr(self.embedder, "lexical", False) else None
+        role_filter = (
+            "AND (%s = ANY(d.access_roles) OR '*' = ANY(d.access_roles))"
+            if getattr(self.store, "is_postgres", False)
+            else "AND EXISTS (SELECT 1 FROM json_each(d.access_roles) WHERE value = ? OR value = '*')"
+        )
+        params = (tenant_id, tenant_id, utcnow(), self.embedder.version, role) if getattr(
+            self.store, "is_postgres", False
+        ) else (tenant_id, tenant_id, utcnow(), self.embedder.version, role)
         rows = self.store.query(
             """
             SELECT c.id AS chunk_id, c.doc_id, c.text, c.embedding, d.source_ref, d.title, d.kind, d.attrs
@@ -169,14 +182,15 @@ class RagIndex:
               AND c.revoked = 0 AND d.revoked = 0
               AND (d.retention_until IS NULL OR d.retention_until > ?)
               AND c.embed_version = ?
-              AND EXISTS (SELECT 1 FROM json_each(d.access_roles) WHERE value = ? OR value = '*')
-            """,
-            (tenant_id, tenant_id, utcnow(), self.embedder.version, role))
+            """ + role_filter,
+            params)
         best: dict[str, Hit] = {}
         for r in rows:
             if qtoks is not None and not (qtoks & set(tokenize(r["text"]))):
                 continue
-            score = cosine(qv, json.loads(r["embedding"]))
+            stored_embedding = r["embedding"]
+            vector = stored_embedding if isinstance(stored_embedding, list) else json.loads(stored_embedding)
+            score = cosine(qv, vector)
             if score < min_score:
                 continue
             cur = best.get(r["doc_id"])
@@ -187,10 +201,15 @@ class RagIndex:
 
     def list_documents(self, tenant_id: str, role: str, limit: int = 50) -> list[dict]:
         """Core non-AI workflow: role-filtered record listing (works with AI fully disabled)."""
+        role_filter = (
+            "AND (%s = ANY(d.access_roles) OR '*' = ANY(d.access_roles))"
+            if getattr(self.store, "is_postgres", False)
+            else "AND EXISTS (SELECT 1 FROM json_each(d.access_roles) WHERE value=? OR value='*')"
+        )
+        params = (tenant_id, utcnow(), role, limit)
         rows = self.store.query(
             """SELECT id, source_ref, title, kind, version, updated_at FROM documents d
                WHERE tenant_id=? AND deleted_at IS NULL AND revoked=0
-                 AND (retention_until IS NULL OR retention_until > ?)
-                 AND EXISTS (SELECT 1 FROM json_each(d.access_roles) WHERE value=? OR value='*')
-               ORDER BY source_ref LIMIT ?""", (tenant_id, utcnow(), role, limit))
+                 AND (retention_until IS NULL OR retention_until > ?) """ + role_filter +
+            " ORDER BY source_ref LIMIT ?", params)
         return rows

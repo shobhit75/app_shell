@@ -25,6 +25,9 @@ class Settings:
     env: str = "dev"
     domain: str = "enterprisex"
     db_path: str = ":memory:"
+    database_url: str = ""  # PostgreSQL runtime URL; never exposed by public()
+    db_pool_min_size: int = 1
+    db_pool_max_size: int = 2
     # --- model provider (OpenAI-compatible or deterministic mock) ---
     llm_provider: str = "mock"  # mock | openai_compat
     llm_base_url: str = "http://localhost:11434/v1"
@@ -90,11 +93,17 @@ class Settings:
             raise RuntimeError("APP_AUTH_SECRET must be set in prod")
         if self.env == "prod" and self.llm_provider == "mock":
             raise RuntimeError("mock provider is not allowed in prod")
+        if self.database_url and not self.database_url.startswith(("postgres://", "postgresql://")):
+            raise RuntimeError("APP_DATABASE_URL must be a PostgreSQL connection URL")
+        if self.db_pool_min_size < 1 or self.db_pool_max_size < self.db_pool_min_size:
+            raise RuntimeError("APP_DB_POOL_MAX_SIZE must be >= APP_DB_POOL_MIN_SIZE >= 1")
 
     def public(self) -> dict:
         d = asdict(self)
         d.pop("llm_api_key", None)
         d.pop("auth_secret", None)
+        d.pop("database_url", None)
+        d["database_url_configured"] = bool(self.database_url)
         d["llm_api_key_configured"] = bool(self.llm_api_key)
         return d
 

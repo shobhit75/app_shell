@@ -86,6 +86,13 @@ def stable_hash(obj: Any) -> str:
 
 
 class Store:
+    is_postgres = False
+
+    @contextlib.contextmanager
+    def tenant(self, tenant_id: str | None):
+        """No-op tenant context for SQLite; PostgreSQL overrides this with RLS context."""
+        yield
+
     def __init__(self, path: str = ":memory:"):
         self.path = path
         self._conn = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
@@ -151,7 +158,7 @@ class Store:
         if event_prefix:
             sql += " AND event LIKE ?"
             params.append(event_prefix + "%")
-        sql += " ORDER BY ts DESC, rowid DESC LIMIT ?"
+        sql += " ORDER BY ts DESC, id DESC LIMIT ?"
         params.append(limit)
         rows = self.query(sql, params)
         for r in rows:
@@ -197,8 +204,11 @@ class Store:
 
     # -- generic domain actions (used by write tools) -----------------------
     def entity_put(self, tenant_id: str, etype: str, eid: str, data: dict) -> None:
-        self.execute("INSERT OR REPLACE INTO domain_entities (tenant_id, etype, id, data, updated_at) VALUES (?,?,?,?,?)",
-                     (tenant_id, etype, eid, json.dumps(data, default=str), utcnow()))
+        self.execute(
+            "INSERT INTO domain_entities (tenant_id, etype, id, data, updated_at) VALUES (?,?,?,?,?) "
+            "ON CONFLICT (tenant_id, etype, id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at",
+            (tenant_id, etype, eid, json.dumps(data, default=str), utcnow()),
+        )
 
     def entity_get(self, tenant_id: str, etype: str, eid: str) -> dict | None:
         row = self.one("SELECT data FROM domain_entities WHERE tenant_id=? AND etype=? AND id=?", (tenant_id, etype, eid))
@@ -206,11 +216,15 @@ class Store:
 
     def entity_seed(self, tenants: list[str], etype: str, items: dict[str, dict]) -> None:
         """Insert synthetic demo entities without overwriting existing state (safe to call on every start)."""
-        with self.tx():
-            for t in tenants:
-                for eid, data in items.items():
-                    self.execute("INSERT OR IGNORE INTO domain_entities (tenant_id, etype, id, data, updated_at) VALUES (?,?,?,?,?)",
-                                 (t, etype, eid, json.dumps(data), utcnow()))
+        for t in tenants:
+            with self.tenant(t):
+                with self.tx():
+                    for eid, data in items.items():
+                        self.execute(
+                            "INSERT INTO domain_entities (tenant_id, etype, id, data, updated_at) VALUES (?,?,?,?,?) "
+                            "ON CONFLICT (tenant_id, etype, id) DO NOTHING",
+                            (t, etype, eid, json.dumps(data), utcnow()),
+                        )
 
     def record_action(self, tenant_id: str, tool: str, args: dict, result: dict, created_by: str,
                       action_id: str | None = None) -> str:
@@ -242,7 +256,9 @@ class Store:
     # -- checkpoints -----------------------------------------------------
     def save_checkpoint(self, run_id: str, tenant_id: str, step: int, node: str, state: dict) -> None:
         self.execute(
-            "INSERT OR REPLACE INTO checkpoints (run_id, tenant_id, step, node, state, updated_at) VALUES (?,?,?,?,?,?)",
+            "INSERT INTO checkpoints (run_id, tenant_id, step, node, state, updated_at) VALUES (?,?,?,?,?,?) "
+            "ON CONFLICT (run_id, step) DO UPDATE SET tenant_id=excluded.tenant_id, node=excluded.node, "
+            "state=excluded.state, updated_at=excluded.updated_at",
             (run_id, tenant_id, step, node, json.dumps(state, default=str), utcnow()),
         )
 
