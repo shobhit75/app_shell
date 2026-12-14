@@ -79,3 +79,100 @@ def test_domain_entity_upserts_are_idempotent(pg_store):
         pg_store.entity_seed([tenant], "customer", {"c-1": {"name": "replacement"}, "c-2": {"name": "new"}})
         assert pg_store.entity_get(tenant, "customer", "c-1") == {"name": "original"}
         assert pg_store.entity_get(tenant, "customer", "c-2") == {"name": "new"}
+
+
+
+def test_preview_synthetic_seed_is_idempotent_and_searchable(pg_store):
+    from types import SimpleNamespace
+
+    from engine.domain import load_domain
+    from engine.embeddings import HashEmbedder
+    from engine.rag import RagIndex
+    from engine.synth import load_dataset
+
+    pack = load_domain("agentsphere")
+    assert pack.setup is not None
+    pack.setup(pg_store)
+    runtime = SimpleNamespace(
+        pack=pack,
+        store=pg_store,
+        rag=RagIndex(pg_store, HashEmbedder()),
+    )
+
+    first = load_dataset(runtime)
+    second = load_dataset(runtime)
+    assert sum(first.values()) == 55
+    assert sum(second.values()) == 55
+
+    with pg_store.tenant("acme"):
+        docs = pg_store.one("SELECT COUNT(*) AS n FROM documents WHERE tenant_id=?", ("acme",))
+        assert docs["n"] == 30
+        hits = runtime.rag.retrieve(
+            "maximum agent steps for Support Copilot",
+            tenant_id="acme",
+            role="organization_owner",
+            k=5,
+            min_score=0.08,
+        )
+        assert any(hit.source_ref == "acme/agent_policy/00" for hit in hits)
+        operator_docs = runtime.rag.list_documents("acme", "workflow_operator")
+        assert all(row["source_ref"] != "acme/retention_policy/00" for row in operator_docs)
+
+        deleted_id = runtime.rag.doc_id("acme", "canary/deleted")
+        revoked_id = runtime.rag.doc_id("acme", "canary/revoked")
+        assert not any(hit.doc_id in {deleted_id, revoked_id} for hit in hits)
+
+        cross_tenant_id = runtime.rag.doc_id("globex", "canary/cross-tenant")
+        assert pg_store.one("SELECT id FROM documents WHERE id=?", (cross_tenant_id,)) is None
+
+
+def test_write_tool_requires_distinct_human_approval_and_can_be_compensated(pg_store):
+    from engine.auth import Principal
+    from engine.domain import load_domain
+    from engine.tools import ToolGateway
+
+    pack = load_domain("agentsphere")
+    assert pack.setup is not None
+    pack.setup(pg_store)
+    tenant = "approval-" + uuid.uuid4().hex
+    proposer = Principal(tenant, "builder-1", "ai_builder", frozenset(pack.role_scopes["ai_builder"]))
+    approver = Principal(tenant, "owner-2", "organization_owner",
+                         frozenset(pack.role_scopes["organization_owner"]))
+    gateway = ToolGateway(pack, pg_store)
+
+    with pg_store.tenant(tenant):
+        proposal = gateway.propose(
+            proposer,
+            "publish_prompt",
+            {"agent_id": "AG-001", "version": "v9", "content": "Use authorized evidence only."},
+            correlation_id="approval-test",
+        )
+        assert proposal["status"] == "pending_approval"
+        approval_id = proposal["approval_id"]
+        with pytest.raises(Exception):
+            gateway.decide(proposer, approval_id, True, "self-approval must fail")
+
+        decided = gateway.decide(approver, approval_id, True, "integration test approval")
+        assert decided["status"] == "executed"
+        assert pg_store.entity_get(tenant, "agent", "AG-001")["prompt_version"] == "v9"
+        compensation = gateway.compensate(approver, approval_id)
+        assert compensation["status"] == "compensated"
+        assert compensation["outcome"]["restored"] is True
+        assert pg_store.entity_get(tenant, "agent", "AG-001")["prompt_version"] == "v1"
+        assert gateway.get_approval(approver, approval_id)["compensated"] == 1
+
+
+def test_checkpoint_persists_and_remains_tenant_scoped(pg_store):
+    run_id = "run-" + uuid.uuid4().hex
+    tenant_a = "checkpoint-a-" + uuid.uuid4().hex
+    tenant_b = "checkpoint-b-" + uuid.uuid4().hex
+    state = {"run_id": run_id, "node": "approval", "status": "awaiting_approval", "step": 3}
+
+    with pg_store.tenant(tenant_a):
+        pg_store.save_checkpoint(run_id, tenant_a, 3, "approval", state)
+        loaded = pg_store.load_checkpoint(run_id, tenant_a)
+        assert loaded is not None
+        assert loaded["state"] == state
+
+    with pg_store.tenant(tenant_b):
+        assert pg_store.load_checkpoint(run_id, tenant_b) is None

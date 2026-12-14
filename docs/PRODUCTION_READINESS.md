@@ -47,6 +47,25 @@ into a production service.
 - Rehearse managed database backup/restore, migration rollback, connection
   pooling, and connection-limit runbooks.
 
+### Preview synthetic data seeding
+
+- The committed AgentSphere fixture contains 55 deterministic, synthetic records
+  across tenants `acme` and `globex`; it includes access-role restrictions,
+  cross-tenant, deleted, revoked, injection and PII canaries.
+- Preview-only seeding is an explicit command, not an API endpoint:
+  `python scripts/seed_preview.py --dry-run` validates the dataset checksum,
+  and `python scripts/seed_preview.py --confirm-preview-seed` performs the
+  idempotent write. Set `APP_ENV=preview`, `APP_DOMAIN=agentsphere`, and
+  `APP_DATABASE_URL` to the dedicated Neon `agentsphere_app` URL first.
+- The script refuses non-Neon hosts, a database other than `agentsphere`,
+  roles other than `agentsphere_app`, missing migrations, superuser access,
+  or roles that bypass RLS. It never deletes existing records.
+- Repeated runs preserve current state: unchanged documents are not rewritten,
+  domain seed rows are inserted only when missing, and deleted/revoked canaries
+  remain unavailable. The output reports only counts and checks, never secrets.
+- CI verifies seeding idempotency, retrieval and role filtering, tenant isolation,
+  human approval/compensation, and checkpoint persistence using PostgreSQL.
+
 ### 2. Production identity
 
 - Replace production use of self-issued HMAC bearer tokens with a verified
