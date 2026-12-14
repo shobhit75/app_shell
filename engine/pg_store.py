@@ -33,15 +33,13 @@ class PostgresStore(Store):
         self._active_connection: ContextVar[object | None] = ContextVar(
             f"agentsphere_connection_{id(self)}", default=None
         )
+        # Open in the background and let Vercel finish importing the ASGI app.
+        # The first real query (for example /readyz) waits for a connection using
+        # the pool timeout; application initialization itself stays non-blocking.
         self._pool = ConnectionPool(
             conninfo=database_url, min_size=min_size, max_size=max_size, timeout=timeout,
             kwargs={"row_factory": dict_row}, open=True,
         )
-        try:
-            self._pool.wait(timeout=timeout)
-        except Exception:
-            self._pool.close()
-            raise
 
     @contextlib.contextmanager
     def tenant(self, tenant_id: str | None) -> Iterator[None]:
