@@ -3,7 +3,7 @@
 A multi-domain engine for grounded, secure, agentic AI features. **~95% of the code is identical for every project**;
 a project is a *domain pack* (`domains/<name>/`): schema + roles + tool contracts, the AI-logic function, a synthetic
 dataset, and 5+ job roles. Ten packs ship: `enterprisex` (purchase-to-pay ERP workflow plus double-entry ledger capstone), `agentsphere` (multi-tenant AI agent governance, prompt approvals, and usage limits), `learning` (adaptive learning
-agent: BKT mastery tracing, SM-2 spaced repetition, next-best-activity), `healthcare`, `ecommerce`, `hr`, `logistics`,
+agent: BKT mastery tracing, SM-2 spaced repetition, next-best-activity), `healthcare`, `ecommerce`, `hr`, `logistics` (RouteSphere),
 `insurance`, `legal`, `itsm`.
 
 | Shared (never edited per project) | Per domain (`domains/<name>/`) |
@@ -20,6 +20,8 @@ pip install -r requirements-dev.txt
 make test                       # full suite across all domain packs, mock model
 make eval DOMAIN=learning       # golden-set evaluation + thresholds (exit 1 on failure)
 make demo-ui DOMAIN=learning    # Streamlit, single process, mock model  -> http://localhost:8501
+make test-domain DOMAIN=logistics # RouteSphere regression tests
+make demo-ui DOMAIN=logistics   # RouteSphere in the shared shell
 make run-api DOMAIN=enterprisex     # FastAPI -> http://localhost:8000/docs
 python -m pytest -q tests/test_enterprisex_p2p.py  # purchase-to-pay workflow
 make deck DOMAIN=enterprisex        # Marp PDF in reports/ (needs Node)
@@ -51,6 +53,7 @@ See [docs/NEW_DOMAIN.md](docs/NEW_DOMAIN.md): copy a pack, edit `domain.yaml` + 
 | 15 Incident exercise | `scripts/incident_drill.py` → [docs/INCIDENT_REPORT.md](docs/INCIDENT_REPORT.md) |
 | ERP purchase-to-pay (PO approval, goods receipt, three-way match, stock + journal posting) | `domains/enterprisex/p2p.py`, `/v1/erp/*`, [docs/p2p-workflow.md](docs/p2p-workflow.md) |
 | AgentSphere governance (tenant-scoped agents, prompt publication approvals, tool allowlists, usage limits, compensation) | `domains/agentsphere/logic.py`, `/v1/tools`, `/v1/approvals`, [docs/agentsphere-workflow.md](docs/agentsphere-workflow.md) |
+| RouteSphere logistics workflows (shipments, dispatch, assignment, simulated GPS, warehouse scans, delivery references, fleet and route planning) | `domains/logistics/`, `tests/test_logistics_routesphere.py`, [docs/routesphere.md](docs/routesphere.md) |
 | Capstone (concurrent transfers, duplicate webhooks, failed settlement, reversal) | `domains/enterprisex/logic.py`, `tests/test_capstone.py` |
 
 ## Honest limitations
@@ -64,3 +67,4 @@ See [docs/NEW_DOMAIN.md](docs/NEW_DOMAIN.md): copy a pack, edit `domain.yaml` + 
 - Auth is HMAC dev tokens; production should front this with your IdP (the `Principal` boundary is the only integration point).
 - The agent graph is a small dependency-free state machine with LangGraph-equivalent semantics, not LangGraph itself.
 - All data is synthetic.
+- Vercel serves the FastAPI API through `api/index.py`; it does not host the Streamlit UI. Demo mode uses mock inference and ephemeral SQLite state, so it is not a durable production deployment.

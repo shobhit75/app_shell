@@ -115,8 +115,11 @@ def generate(pack: DomainPack) -> tuple[list[dict], list[dict]]:
     for t in spec.tools:
         if not t.example:
             continue
-        holders = [r.name for r in spec.roles if t.scope in r.scopes]
-        lacking = [r.name for r in spec.roles if t.scope not in r.scopes and "ask" in r.scopes]
+        holders = [r.name for r in spec.roles if t.scope in r.scopes and (not t.allowed_roles or r.name in t.allowed_roles)]
+        lacking = [r.name for r in spec.roles if "ask" in r.scopes and
+                   (t.scope not in r.scopes or (t.allowed_roles and r.name not in t.allowed_roles))]
+        if not holders:
+            continue
         golden.append({"id": f"tool-{t.name}", "type": "tool_select", "tenant_id": primary, "role": holders[0],
                        "question": t.example, "expect_tool": t.name,
                        "expect_status": "succeeded" if t.kind == "read" else "awaiting_approval"})
@@ -126,7 +129,8 @@ def generate(pack: DomainPack) -> tuple[list[dict], list[dict]]:
     # --- multi-agent cases: one request that needs two specialists --------------
     qa = next(g for g in golden if g["type"] == "qa")
     for t in spec.tools:
-        holders = [r.name for r in spec.roles if t.scope in r.scopes and r.name in k0.roles]
+        holders = [r.name for r in spec.roles if t.scope in r.scopes and r.name in k0.roles
+                   and (not t.allowed_roles or r.name in t.allowed_roles)]
         if not t.example or not holders:
             continue
         agent = "operator" if t.kind == "read" else "action"

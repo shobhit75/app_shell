@@ -38,6 +38,7 @@ class ToolDecl(BaseModel):
     example: str = ""
     triggers: list[str] = Field(default_factory=list)
     arg_patterns: dict[str, str] = Field(default_factory=dict)
+    allowed_roles: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _write_needs_approval(self):
@@ -85,6 +86,8 @@ class DomainSpec(BaseModel):
         for t in self.tools:
             if t.scope not in STANDARD_SCOPES:
                 raise ValueError(f"tool {t.name}: unknown scope")
+            if set(t.allowed_roles) - names:
+                raise ValueError(f"tool {t.name}: unknown allowed roles {sorted(set(t.allowed_roles) - names)}")
         for need in ("audit:read", "tools:approve", "ops:read"):
             if not any(need in r.scopes for r in self.roles):
                 raise ValueError(f"no role holds required scope {need}")

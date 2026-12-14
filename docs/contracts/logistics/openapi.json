@@ -219,8 +219,8 @@
     }
   },
   "info": {
-    "description": "Dispatch assistant grounded in lane SLAs, payload limits and maintenance rules, with approval-gated rerouting.\n\nGenerated text is labelled and never presented as verified fact.",
-    "title": "Freight Operations Copilot API",
+    "description": "Fleet, shipment, dispatch, warehouse and simulated real-time delivery tracking in the shared app shell.\n\nGenerated text is labelled and never presented as verified fact.",
+    "title": "RouteSphere API",
     "version": "1.0.0"
   },
   "openapi": "3.1.0",

@@ -40,7 +40,8 @@ def test_mcp_manifest_least_privilege(rt):
     m = rt.tools.export_mcp_manifest(low)
     names = {t["name"] for t in m}
     for t in rt.pack.spec.tools:
-        assert (t.name in names) == (t.scope in low.scopes)
+        expected = t.scope in low.scopes and (not t.allowed_roles or low.role in t.allowed_roles)
+        assert (t.name in names) == expected
     for t in rt.tools.export_mcp_manifest():
         assert t["inputSchema"]["additionalProperties"] is False
         assert t["annotations"]["readOnlyHint"] == (not t["annotations"]["destructiveHint"])
@@ -211,7 +212,10 @@ def test_tool_output_with_injection_is_rejected(rt):
     read, _ = _tools(rt)
     orig = rt.pack.tool_impls[read.name]
     good = orig  # keep schema-valid shape but poison a string field if any
-    strings = [k for k, v in read.output_schema["properties"].items() if v["type"] == "string"]
+    strings = [
+        k for k, v in read.output_schema["properties"].items()
+        if v.get("type") == "string" and "pattern" not in v and "enum" not in v
+    ]
     if not strings:
         pytest.skip("no string output field")
 

@@ -47,7 +47,8 @@ class ToolGateway:
     # ---------------------------------------------------------------- discovery
     def allowed_for(self, p: Principal) -> list[ToolDecl]:
         """Least privilege: a principal (and therefore the planner) only ever sees tools its role may call."""
-        return [t for t in self.decls.values() if p.has(t.scope)]
+        return [t for t in self.decls.values()
+                if p.has(t.scope) and (not t.allowed_roles or p.role in t.allowed_roles)]
 
     def export_mcp_manifest(self, p: Principal | None = None) -> list[dict]:
         tools = self.allowed_for(p) if p else list(self.decls.values())
@@ -55,7 +56,8 @@ class ToolGateway:
                  "outputSchema": t.output_schema,
                  "annotations": {"readOnlyHint": t.kind == "read", "destructiveHint": t.kind == "write",
                                  "idempotentHint": True, "requiredScope": t.scope,
-                                 "requiresApproval": t.requires_approval, "timeoutSeconds": t.timeout_s}} for t in tools]
+                                 "requiresApproval": t.requires_approval, "timeoutSeconds": t.timeout_s,
+                                 "allowedRoles": t.allowed_roles}} for t in tools]
 
     # ---------------------------------------------------------------- internals
     def _decl(self, name: str, p: Principal) -> ToolDecl:
@@ -66,6 +68,9 @@ class ToolGateway:
         if not p.has(decl.scope):
             self.store.audit("tool.denied", tenant_id=p.tenant_id, actor=p.user_id, tool=name, reason="missing_scope")
             raise ToolError("forbidden", "role lacks the scope required by this tool")
+        if decl.allowed_roles and p.role not in decl.allowed_roles:
+            self.store.audit("tool.denied", tenant_id=p.tenant_id, actor=p.user_id, tool=name, reason="role_not_allowed")
+            raise ToolError("forbidden", "role is not allowed to use this tool")
         return decl
 
     def _validate_args(self, decl: ToolDecl, args: dict) -> None:
