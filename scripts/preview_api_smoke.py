@@ -73,25 +73,26 @@ def safe_error(body: Any) -> str:
 
 
 def main() -> int:
-    base_url = os.environ.get(
-        "PREVIEW_BASE_URL",
-        "https://agentsphere-pgmqsy25s-shobhits-projects-bf15bb1b.vercel.app",
-    ).rstrip("/")
-    parsed = urllib.parse.urlparse(base_url)
-    require(parsed.scheme == "https" or parsed.hostname in {"localhost", "127.0.0.1"},
-            "PREVIEW_BASE_URL must use HTTPS (HTTP is allowed only for localhost).")
-    require(parsed.netloc and not parsed.username and not parsed.password and
-            parsed.path in {"", "/"} and not parsed.query and not parsed.fragment,
-            "PREVIEW_BASE_URL must be a plain origin URL without credentials, path, query, or fragment.")
-
-    token = os.environ.get("PREVIEW_BEARER_TOKEN") or getpass.getpass(
-        "Short-lived AgentSphere Preview bearer token (input hidden): "
-    ).strip()
-    require(bool(token), "No bearer token supplied.")
     doc_ids: list[str] = []
+    token = ""
     failed = False
 
     try:
+        base_url = os.environ.get(
+            "PREVIEW_BASE_URL",
+            "https://agentsphere-pgmqsy25s-shobhits-projects-bf15bb1b.vercel.app",
+        ).rstrip("/")
+        parsed = urllib.parse.urlparse(base_url)
+        require(parsed.scheme == "https" or parsed.hostname in {"localhost", "127.0.0.1"},
+                "PREVIEW_BASE_URL must use HTTPS (HTTP is allowed only for localhost).")
+        require(parsed.netloc and not parsed.username and not parsed.password and
+                parsed.path in {"", "/"} and not parsed.query and not parsed.fragment,
+                "PREVIEW_BASE_URL must be a plain origin URL without credentials, path, query, or fragment.")
+
+        token = os.environ.get("PREVIEW_BEARER_TOKEN") or getpass.getpass(
+            "Short-lived AgentSphere Preview bearer token (input hidden): "
+        ).strip()
+        require(bool(token), "No bearer token supplied.")
         status, health = api_request(base_url, "/healthz")
         report("GET /healthz", status, 200)
         require(status == 200 and isinstance(health, dict) and health.get("status") == "ok",
