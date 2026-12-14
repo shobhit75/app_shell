@@ -362,7 +362,13 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
 
 def app_factory() -> FastAPI:  # uvicorn --factory engine.api:app_factory
     rt = build_runtime(Settings.from_env())
-    if rt.settings.env in {"dev", "preview"}:
+    # Local development retains its synthetic demo dataset. Hosted serverless
+    # Preview cold starts must not bulk-ingest records before serving health
+    # checks; seed explicitly only when an operator opts in.
+    hosted_preview = bool(os.getenv("VERCEL_ENV"))
+    explicit_seed = os.getenv("APP_SEED_SYNTHETIC_DATA", "").strip().lower() in {"1", "true", "yes"}
+    should_seed = rt.settings.env in {"dev", "preview"} and (not hosted_preview or explicit_seed)
+    if should_seed:
         from .synth import load_dataset
         load_dataset(rt)
     return create_app(runtime=rt)
