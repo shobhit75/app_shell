@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
 # Vercel's FastAPI detector requires this top-level instance.
-app = FastAPI(title="AgentSphere API")
+app = FastAPI(title="AgentSphere API", docs_url=None, redoc_url=None, openapi_url=None)
 
 os.environ.setdefault("APP_DOMAIN", "agentsphere")
 os.environ.setdefault("APP_PROMPT_ENV", "prod")
