@@ -88,7 +88,19 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
             except AuthError:
                 pass  # The standard dependency returns the canonical 401.
         with rt.store.tenant(tenant_id):
-            return await call_next(request)
+            response = await call_next(request)
+        # Streaming responses are consumed after call_next returns; re-enter the
+        # tenant scope while their body iterator runs so RLS remains active.
+        if tenant_id and isinstance(response, StreamingResponse):
+            body_iterator = response.body_iterator
+
+            async def tenant_body():
+                with rt.store.tenant(tenant_id):
+                    async for chunk in body_iterator:
+                        yield chunk
+
+            response.body_iterator = tenant_body()
+        return response
 
     @app.middleware("http")
     async def correlation(request: Request, call_next):
