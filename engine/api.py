@@ -336,7 +336,7 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
 
 def app_factory() -> FastAPI:  # uvicorn --factory engine.api:app_factory
     rt = build_runtime(Settings.from_env())
-    if rt.settings.env == "dev":
+    if rt.settings.env in {"dev", "preview"}:
         from .synth import load_dataset
         load_dataset(rt)
     return create_app(runtime=rt)
