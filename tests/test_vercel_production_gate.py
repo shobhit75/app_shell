@@ -20,7 +20,7 @@ def test_vercel_production_entrypoint_is_fail_closed(monkeypatch):
     assert response.status_code == 503
     body = response.json()
     assert body["status"] == "production_not_ready"
-    assert any("PostgreSQL runtime-store" in item for item in body["blockers"])
     assert any("OIDC" in item for item in body["blockers"])
+    assert any("backup" in item.lower() for item in body["blockers"])
     assert "test-only-not-a-real-key" not in response.text
     assert "test-only-not-a-real-secret" not in response.text

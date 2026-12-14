@@ -29,6 +29,9 @@ class PurchaseLine:
 
 
 def setup(store: Store) -> None:
+    # PostgreSQL DDL and RLS are provisioned by versioned migrations, not app startup.
+    if getattr(store, "is_postgres", False):
+        return
     store.execute("""CREATE TABLE IF NOT EXISTS erp_vendors (
         tenant_id TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL,
         status TEXT NOT NULL DEFAULT 'active', payment_terms_days INTEGER NOT NULL DEFAULT 30,
@@ -95,7 +98,7 @@ def _line_total(line: dict) -> int:
 def seed_vendor(store: Store, tenant_id: str, vendor_id: str, name: str, payment_terms_days: int = 30) -> dict:
     _require_positive(payment_terms_days, "payment_terms")
     with store.tx():
-        store.execute("INSERT OR IGNORE INTO erp_vendors VALUES (?,?,?,?,?,?)",
+        store.execute("INSERT INTO erp_vendors VALUES (?,?,?,?,?,?) ON CONFLICT (tenant_id, id) DO NOTHING",
                       (tenant_id, vendor_id, name.strip(), "active", payment_terms_days, utcnow()))
     return get_vendor(store, tenant_id, vendor_id)
 

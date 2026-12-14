@@ -180,11 +180,12 @@ def load_dataset(rt) -> dict:
     """Ingest the pack's synthetic dataset through the normal ingestion path (idempotent)."""
     counts: dict[str, int] = {}
     for r in load_records(rt.pack):
-        out = rt.rag.ingest(tenant_id=r["tenant_id"], source_ref=r["source_ref"], title=r["title"], text=r["text"],
-                            kind=r["kind"], access_roles=r["access_roles"], attrs=r["attrs"])
-        counts[out["status"]] = counts.get(out["status"], 0) + 1
-        if r.get("state") == "deleted":
-            rt.rag.delete(r["tenant_id"], out["doc_id"])
-        elif r.get("state") == "revoked":
-            rt.rag.revoke(r["tenant_id"], out["doc_id"])
+        with rt.store.tenant(r["tenant_id"]):
+            out = rt.rag.ingest(tenant_id=r["tenant_id"], source_ref=r["source_ref"], title=r["title"], text=r["text"],
+                                kind=r["kind"], access_roles=r["access_roles"], attrs=r["attrs"])
+            counts[out["status"]] = counts.get(out["status"], 0) + 1
+            if r.get("state") == "deleted":
+                rt.rag.delete(r["tenant_id"], out["doc_id"])
+            elif r.get("state") == "revoked":
+                rt.rag.revoke(r["tenant_id"], out["doc_id"])
     return counts

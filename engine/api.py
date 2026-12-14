@@ -77,6 +77,20 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
 
     # ------------------------------------------------------------ middleware
     @app.middleware("http")
+    async def tenant_scope(request: Request, call_next):
+        """Bind a verified principal to PostgreSQL's transaction-local RLS context."""
+        tenant_id = None
+        authorization = request.headers.get("Authorization", "")
+        if authorization.lower().startswith("bearer "):
+            try:
+                principal = verify_token(s.auth_secret, authorization[7:].strip(), rt.pack.role_scopes)
+                tenant_id = principal.tenant_id
+            except AuthError:
+                pass  # The standard dependency returns the canonical 401.
+        with rt.store.tenant(tenant_id):
+            return await call_next(request)
+
+    @app.middleware("http")
     async def correlation(request: Request, call_next):
         cid = request.headers.get("X-Correlation-ID") or uuid.uuid4().hex
         if len(cid) > 64 or not cid.replace("-", "").isalnum():

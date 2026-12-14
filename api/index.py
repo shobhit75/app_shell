@@ -53,10 +53,11 @@ elif vercel_env == "production":
     # These are implementation blockers, not environment variables to invent.
     os.environ["APP_ENV"] = "prod"
     blockers = [
-        "PostgreSQL runtime-store adapter and complete migrations are not implemented",
-        "OIDC/managed identity-provider verification is not implemented (current auth is HMAC)",
-        "Production database connectivity, backup, restore, and migration verification are not configured",
+        "Managed OIDC identity verification and reviewed tenant/role claim mapping are not implemented (current auth is HMAC)",
+        "Production backup, restore, migration, connection-limit, and incident-recovery drills are not verified",
     ]
+    if not os.environ.get("APP_DATABASE_URL"):
+        blockers.append("APP_DATABASE_URL is not configured")
     if os.environ.get("APP_LLM_PROVIDER", "mock").lower() == "mock":
         blockers.append("APP_LLM_PROVIDER must be a configured non-mock provider")
     if not os.environ.get("APP_LLM_API_KEY"):
