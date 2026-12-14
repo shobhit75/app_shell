@@ -5,14 +5,14 @@ CREATE TABLE IF NOT EXISTS erp_vendors (
   tenant_id text NOT NULL, id text NOT NULL, name text NOT NULL,
   status text NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
   payment_terms_days integer NOT NULL CHECK (payment_terms_days > 0),
-  created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (tenant_id, id)
+  created_at text NOT NULL, PRIMARY KEY (tenant_id, id)
 );
 CREATE TABLE IF NOT EXISTS erp_purchase_orders (
   tenant_id text NOT NULL, id text NOT NULL, vendor_id text NOT NULL,
   status text NOT NULL CHECK (status IN ('draft','pending_approval','approved','partially_received','received','cancelled')),
   department text NOT NULL, warehouse text NOT NULL, total_cents bigint NOT NULL CHECK (total_cents > 0),
   created_by text NOT NULL, approved_by text, approval_rationale text,
-  created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+  created_at text NOT NULL, updated_at text NOT NULL,
   PRIMARY KEY (tenant_id, id), FOREIGN KEY (tenant_id, vendor_id) REFERENCES erp_vendors(tenant_id, id)
 );
 CREATE TABLE IF NOT EXISTS erp_purchase_order_lines (
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS erp_purchase_order_lines (
 CREATE TABLE IF NOT EXISTS erp_goods_receipts (
   tenant_id text NOT NULL, id text NOT NULL, po_id text NOT NULL, warehouse text NOT NULL,
   status text NOT NULL CHECK (status IN ('posted','reversed')), received_by text NOT NULL,
-  idempotency_key text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
+  idempotency_key text NOT NULL, created_at text NOT NULL,
   PRIMARY KEY (tenant_id, id), UNIQUE (tenant_id, idempotency_key)
 );
 CREATE TABLE IF NOT EXISTS erp_goods_receipt_lines (
@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS erp_supplier_invoices (
   tenant_id text NOT NULL, id text NOT NULL, vendor_id text NOT NULL, po_id text NOT NULL,
   invoice_number text NOT NULL, status text NOT NULL CHECK (status IN ('registered','matched','posted','reversed')),
   total_cents bigint NOT NULL CHECK (total_cents > 0), created_by text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now(), matched_at timestamptz,
+  created_at text NOT NULL, matched_at text,
   PRIMARY KEY (tenant_id, id), UNIQUE (tenant_id, vendor_id, invoice_number)
 );
 CREATE TABLE IF NOT EXISTS erp_supplier_invoice_lines (
@@ -51,11 +51,11 @@ CREATE TABLE IF NOT EXISTS erp_stock_balances (
 CREATE TABLE IF NOT EXISTS erp_stock_movements (
   id text PRIMARY KEY, tenant_id text NOT NULL, warehouse text NOT NULL, sku text NOT NULL,
   quantity bigint NOT NULL, value_cents bigint NOT NULL, ref_type text NOT NULL, ref_id text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now(), UNIQUE (tenant_id, ref_type, ref_id, sku)
+  created_at text NOT NULL, UNIQUE (tenant_id, ref_type, ref_id, sku)
 );
 CREATE TABLE IF NOT EXISTS erp_journal_entries (
   id text PRIMARY KEY, tenant_id text NOT NULL, ref_type text NOT NULL, ref_id text NOT NULL,
-  status text NOT NULL CHECK (status IN ('posted','reversed')), created_at timestamptz NOT NULL DEFAULT now(),
+  status text NOT NULL CHECK (status IN ('posted','reversed')), created_at text NOT NULL,
   UNIQUE (tenant_id, ref_type, ref_id)
 );
 CREATE TABLE IF NOT EXISTS erp_journal_lines (
