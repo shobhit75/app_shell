@@ -141,7 +141,7 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
         return rt.metrics.render()
 
     if s.env == "dev" and not os.getenv("VERCEL_ENV"):
-        @app.post(f"{API_PREFIX}/dev/token", tags=["dev"], summary="Mint a local development token (never exposed on hosted deployments)")
+        @app.post(f"{API_PREFIX}/dev/token", tags=["dev"], summary="Mint a dev token (disabled when APP_ENV=prod)")
         def dev_token(body: TokenIn):
             if body.role not in rt.pack.role_scopes:
                 raise HTTPException(400, "unknown_role")
