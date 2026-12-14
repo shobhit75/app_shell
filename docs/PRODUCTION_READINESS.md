@@ -2,8 +2,10 @@
 
 ## Current state
 
-The Vercel Preview deployment is a validation environment only. It uses
-synthetic domain data and the deterministic mock LLM provider. The runtime now
+The Vercel Preview deployment is a validation environment only and uses the
+deterministic mock LLM provider. It does not automatically ingest the full
+synthetic dataset during serverless cold start; set `APP_SEED_SYNTHETIC_DATA=true`
+only for a deliberate one-time preview seed operation. The runtime now
 supports PostgreSQL through `APP_DATABASE_URL`; SQLite remains the local/test
 default. PostgreSQL schema changes are applied separately with a privileged
 migration URL; the running application must use a non-owner, non-BYPASSRLS
