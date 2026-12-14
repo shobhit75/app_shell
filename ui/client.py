@@ -1,5 +1,9 @@
-"""Thin API client used by the Streamlit shell. In-process mode (APP_UI_INPROC=1) mounts the FastAPI app
-via ASGI so the demo needs no separate server; otherwise it talks to APP_API_URL over HTTP."""
+"""Thin API client used by the Streamlit shell.
+
+In-process mode mounts FastAPI through ASGI so Streamlit Cloud does not need a
+separately hosted API. APP_* values in Streamlit secrets are copied into the
+process environment before the engine is initialized.
+"""
 from __future__ import annotations
 
 import json
@@ -9,13 +13,34 @@ from typing import Iterator
 import httpx
 
 
+def _load_streamlit_settings() -> None:
+    """Expose APP_* Streamlit secrets to the shared engine configuration."""
+    try:
+        import streamlit as st
+
+        for key, value in st.secrets.items():
+            if key.startswith("APP_") and key not in os.environ:
+                os.environ[key] = str(value)
+    except Exception:
+        # Local runs may not have a secrets.toml; environment variables remain valid.
+        pass
+
+
 def make_client() -> httpx.Client:
-    if os.environ.get("APP_UI_INPROC", "0") == "1":
+    _load_streamlit_settings()
+    in_process = os.environ.get("APP_UI_INPROC", "0").strip().lower() in {
+        "1", "true", "yes", "on"
+    }
+    if in_process:
         from fastapi.testclient import TestClient
 
         from engine.api import app_factory
+
         return TestClient(app_factory())  # type: ignore[return-value]
-    return httpx.Client(base_url=os.environ.get("APP_API_URL", "http://localhost:8000"), timeout=30)
+    return httpx.Client(
+        base_url=os.environ.get("APP_API_URL", "http://localhost:8000"),
+        timeout=30,
+    )
 
 
 def login(c, tenant: str, user: str, role: str) -> dict:
