@@ -173,6 +173,7 @@ class RagIndex:
         params = (tenant_id, tenant_id, utcnow(), self.embedder.version, role) if getattr(
             self.store, "is_postgres", False
         ) else (tenant_id, tenant_id, utcnow(), self.embedder.version, role)
+        # nosec B608 - role_filter is selected from fixed backend constants; all data stays parameterized.
         rows = self.store.query(
             """
             SELECT c.id AS chunk_id, c.doc_id, c.text, c.embedding, d.source_ref, d.title, d.kind, d.attrs
@@ -207,6 +208,7 @@ class RagIndex:
             else "AND EXISTS (SELECT 1 FROM json_each(d.access_roles) WHERE value=? OR value='*')"
         )
         params = (tenant_id, utcnow(), role, limit)
+        # nosec B608 - role_filter is selected from fixed backend constants; all data stays parameterized.
         rows = self.store.query(
             """SELECT id, source_ref, title, kind, version, updated_at FROM documents d
                WHERE tenant_id=? AND deleted_at IS NULL AND revoked=0
