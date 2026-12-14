@@ -4,7 +4,8 @@
 Authentication options:
 - PREVIEW_BEARER_TOKEN: use a short-lived token supplied outside this script.
 - PREVIEW_MINT_LOCAL_TOKEN=1: mint a 15-minute token locally from APP_AUTH_SECRET
-  supplied by Vercel CLI env run. The secret and token are never printed or saved.
+  supplied to the process from the Terraform output. This script never prints
+  or writes the secret or token.
 - Otherwise, prompt for a token with input hidden.
 
 The script creates disposable synthetic documents and deletes them in a finally block.
@@ -103,8 +104,8 @@ def main() -> int:
         if not token and os.environ.get("PREVIEW_MINT_LOCAL_TOKEN") == "1":
             secret = os.environ.get("APP_AUTH_SECRET", "")
             require(bool(secret), (
-                "APP_AUTH_SECRET was not supplied to this process. Run this script "
-                "through Vercel CLI env run for the AgentSphere Preview branch."
+                "APP_AUTH_SECRET was not supplied to this process. Set it from the "
+                "Terraform output in the local process environment before running this script."
             ))
             # ai_builder is least-privilege for this test: ask + docs:write only.
             from engine.auth import issue_token
