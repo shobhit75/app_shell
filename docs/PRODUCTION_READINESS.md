@@ -3,10 +3,12 @@
 ## Current state
 
 The Vercel Preview deployment is a validation environment only. It uses
-synthetic domain data, the deterministic mock LLM provider, and an ephemeral
-SQLite database. A successful `/healthz` response proves that the FastAPI
-process starts; it does not prove durable storage, production identity, or
-production AI connectivity.
+synthetic domain data and the deterministic mock LLM provider. The runtime now
+supports PostgreSQL through `APP_DATABASE_URL`; SQLite remains the local/test
+default. PostgreSQL schema changes are applied separately with a privileged
+migration URL; the running application must use a non-owner, non-BYPASSRLS
+role. A successful `/healthz` response proves only that FastAPI starts;
+`/readyz` verifies that the configured database schema is reachable.
 
 The Vercel Production entrypoint now deliberately returns HTTP 503 with a
 sanitized blocker list. This is intentional fail-closed behaviour. Supplying
@@ -17,25 +19,21 @@ into a production service.
 
 ### 1. Durable PostgreSQL runtime store
 
-- Implement a PostgreSQL backend for every method used by `engine/store.py`.
-- Complete migrations for all runtime tables: documents, chunks, AI request
-  metadata, audit events, feedback, idempotency, approvals, checkpoints,
-  domain entities, domain actions, and the EnterpriseX tables that share the
-  engine.
-- Reconcile the current pgvector migration with the implementation. The current
-  RAG code serializes embeddings as JSON and performs cosine scoring in Python;
-  the existing migration declares a pgvector column. Choose and test one
-  consistent representation before release.
-- Replace SQLite-only SQL constructs (including `json_each`, `rowid`,
-  `INSERT OR IGNORE/REPLACE`) with portable or backend-specific operations.
-- Define tenant context for PostgreSQL RLS on every transaction/connection.
-  Explicit tenant predicates in application SQL are not a substitute for
-  validating RLS policies.
-- Add integration tests against a real PostgreSQL/pgvector service for
-  tenant-isolation, role filtering, idempotency under concurrency, approval
-  atomicity, checkpoint resume, and rollback.
-- Add managed database backup, restore, migration, connection-pool, and
-  connection-limit runbooks.
+- The PostgreSQL adapter now implements the shared Store API with psycopg 3,
+  a bounded connection pool, transaction-local tenant context and qmark SQL
+  adaptation. SQLite remains the local/test default.
+- Versioned migrations cover shared runtime tables and EnterpriseX P2P tables.
+  The application runtime role must be a non-owner, non-BYPASSRLS role; RLS
+  applies both row visibility and write checks.
+- Chunk embeddings use pgvector(256). Similarity ranking is still performed
+  in Python after tenant and role filtering; the HNSW index is present but not
+  yet used by the retrieval query.
+- Migrations are applied separately with `APP_DATABASE_MIGRATION_URL` using
+  `python scripts/migrate.py`. Never add this privileged URL to the Vercel
+  runtime. Set `APP_DATABASE_URL` to the least-privilege application role.
+- Complete live Neon preview smoke tests for document ingestion, role
+  filtering, tenant isolation, idempotency, approvals, checkpoint resume and
+  rollback, then rehearse backup/restore and connection-limit runbooks.
 
 ### 2. Production identity
 
@@ -81,11 +79,14 @@ into a production service.
 
 ## Decisions still required
 
-Before wiring managed services, the project owner must select:
-- PostgreSQL provider/project and region;
+The dedicated Neon AgentSphere project is created in Singapore. The preview
+application role and branch-scoped connection are being wired separately.
+Still required:
 - identity provider/tenant and the authoritative tenant/role claim mapping;
 - OpenAI-compatible model provider, endpoint, model, and budget;
 - Streamlit hosting target.
 
-No production database, identity tenant, model subscription, or secret has
-been created or changed by this readiness-gate change.
+The AgentSphere Neon project is isolated from Go Together. Production remains
+intentionally blocked: managed OIDC, a real LLM provider, Streamlit hosting,
+backup/restore drills, operational sign-off and production secret configuration
+are still outstanding.
