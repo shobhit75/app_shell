@@ -10,8 +10,11 @@ import os
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
-# This repository's Vercel project is the AgentSphere domain pack. Allow an
-# explicit project setting to override it, but don't silently serve EnterpriseX.
+# Vercel's FastAPI detector requires a statically declared top-level instance.
+app = FastAPI(title="AgentSphere API")
+
+# This Vercel project serves the AgentSphere domain pack. Allow an explicit
+# project setting to override it, but don't silently serve EnterpriseX.
 os.environ.setdefault("APP_DOMAIN", "agentsphere")
 os.environ.setdefault("APP_PROMPT_ENV", "prod")
 
@@ -27,7 +30,6 @@ if os.environ.get("VERCEL_ENV") in {"preview", "production"}:
         missing.append("APP_LLM_PROVIDER (must be a configured non-mock provider)")
 
     if missing:
-        app = FastAPI(title="AgentSphere deployment configuration required")
 
         @app.get("/")
         @app.get("/{path:path}")
@@ -48,9 +50,9 @@ if os.environ.get("VERCEL_ENV") in {"preview", "production"}:
     else:
         from engine.api import app_factory
 
-        app = app_factory()
+        app.mount("/", app_factory())
 else:
     # Local execution remains compatible with the repository's normal settings.
     from engine.api import app_factory
 
-    app = app_factory()
+    app.mount("/", app_factory())
