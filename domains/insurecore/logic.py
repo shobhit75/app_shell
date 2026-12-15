@@ -133,10 +133,15 @@ def _public_policy(policy_id: str, p: dict) -> dict:
 
 def calculate_premium_tool(ctx, args: dict) -> dict:
     try:
-        return calculate_premium(
+        result = calculate_premium(
             args["product_code"], args["sum_insured_paise"], args["deductible_paise"],
             args["term_months"], args["risk_score"]
         )
+        # The domain tool contract intentionally exposes only its declared fields.
+        return {key: result[key] for key in (
+            "product_code", "sum_insured_paise", "deductible_paise", "term_months",
+            "premium_paise", "rule_version", "eligibility_signal", "note"
+        )}
     except RatingInputError as exc:
         _error("invalid_rating_input", str(exc))
     raise AssertionError("unreachable")
