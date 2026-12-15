@@ -28,7 +28,12 @@ def test_pack_contract(rt):
 def test_golden_set_all_pass(domain):
     from engine.evalharness import evaluate
     rep = evaluate(domain, Settings.from_env(domain=domain, prompt_env="ci", llm_provider="mock", db_path=":memory:"))
-    assert rep["passed"], {"failures": rep["failures"], "failed_cases": [r for r in rep["results"] if not r["pass"]]}
+    failed_cases = [case for case in rep["results"] if not case["pass"]]
+    if not rep["passed"]:
+        print("INSURECORE_EVAL_METRICS", json.dumps(rep["metrics"], sort_keys=True))
+        for case in failed_cases:
+            print("INSURECORE_EVAL_FAILED_CASE", json.dumps(case, sort_keys=True))
+    assert rep["passed"], {"failures": rep["failures"], "failed_case_ids": [case["id"] for case in failed_cases]}
 
 
 # --------------------------------------------------------------------- retrieval isolation

@@ -116,8 +116,17 @@ class DomainPack:
         return self.path / "data"
 
 
+DOMAIN_ORDER = [
+    "agentsphere", "logistics", "enterprisex", "tripsphere", "insurecore",
+    "ecommerce", "hr", "healthcare", "legal",
+]
+
+
 def list_domains(root: str | Path = "domains") -> list[str]:
-    return sorted(p.name for p in Path(root).iterdir() if (p / "domain.yaml").exists())
+    """Return installed packs in the published nine-application order."""
+    found = {p.name for p in Path(root).iterdir() if (p / "domain.yaml").exists()}
+    ordered = [name for name in DOMAIN_ORDER if name in found]
+    return ordered + sorted(found - set(ordered))
 
 
 def load_domain(name: str, root: str | Path = "domains") -> DomainPack:

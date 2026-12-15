@@ -219,8 +219,8 @@
     }
   },
   "info": {
-    "description": "Claims assistant grounded in coverage limits, deductibles and fraud-referral rules, with approval-gated payouts.\n\nGenerated text is labelled and never presented as verified fact.",
-    "title": "Claims Operations Copilot API",
+    "description": "Synthetic insurance platform for quotes, policy lifecycle, claims evidence, assessment, appeals and settlement control.\n\nGenerated text is labelled and never presented as verified fact.",
+    "title": "InsureCore \u2014 Digital Insurance Policy, Underwriting & Claims API",
     "version": "1.0.0"
   },
   "openapi": "3.1.0",
