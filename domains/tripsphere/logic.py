@@ -253,6 +253,10 @@ def _compensate_cancel(ctx, args: dict, result: dict) -> dict:
         raise ToolError("compensation_conflict", "a refunded reservation cannot be restored")
     if r["status"] != "cancelled":
         raise ToolError("compensation_conflict", "reservation is no longer cancelled")
+    availability_args = {"property_id": r["property_id"], "room_type_id": r["room_type_id"],
+                         "check_in": r["check_in"], "check_out": r["check_out"], "guests": r["guests"]}
+    if not _availability(ctx, availability_args)["available"]:
+        raise ToolError("compensation_conflict", "inventory was reallocated; reservation cannot be restored")
     r["status"] = "confirmed"
     r["refund_status"] = "none"
     r["refund_amount_paise"] = 0
@@ -269,9 +273,6 @@ TOOLS = {
     "cancel_reservation": cancel_reservation,
     "issue_refund": issue_refund,
 }
-COMPENSATORS = {"create_inventory_hold": _compensate_hold, "confirm_reservation": _compensate_confirm, "cancel_reservation": _compensate_cancel, "issue_refund": _compensate_refund}
-
-
 def _compensate_confirm(ctx, args: dict, result: dict) -> dict:
     rid = result.get("reservation_id")
     if not rid:
@@ -297,6 +298,10 @@ def _compensate_refund(ctx, args: dict, result: dict) -> dict:
     r["refund_reference"] = "REV-SBX-" + rid
     ctx.store.entity_put(ctx.tenant_id, "reservation", rid, r)
     return {"reversed": True, "reservation_id": rid}
+
+
+COMPENSATORS = {"create_inventory_hold": _compensate_hold, "confirm_reservation": _compensate_confirm,
+                "cancel_reservation": _compensate_cancel, "issue_refund": _compensate_refund}
 
 
 def ai_logic(question: str, evidence: list[dict]) -> dict:
