@@ -146,8 +146,19 @@ def dataset_dir(pack: DomainPack) -> Path:
 
 
 def write_dataset(pack: DomainPack) -> dict:
-    records, golden = generate(pack)
     d = pack.data_dir
+    manifest_path = d / "MANIFEST.json"
+    # Curated fixtures are used when a domain needs hand-authored edge cases that
+    # are more useful than generic template expansion. Preserve them during the
+    # repository-wide deterministic data check; optional hashes are verified.
+    if manifest_path.exists():
+        existing = json.loads(manifest_path.read_text())
+        if existing.get("generation_mode") == "curated":
+            for filename, expected in existing.get("sha256", {}).items():
+                if expected and hashlib.sha256((d / filename).read_bytes()).hexdigest() != expected:
+                    raise ValueError(f"{pack.spec.name}: curated dataset hash mismatch for {filename}")
+            return existing
+    records, golden = generate(pack)
     d.mkdir(parents=True, exist_ok=True)
     rec_text = "".join(json.dumps(r, sort_keys=True) + "\n" for r in records)
     gold_text = "".join(json.dumps(g, sort_keys=True) + "\n" for g in golden)
