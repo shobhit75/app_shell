@@ -152,8 +152,6 @@ def create_inventory_hold(ctx, args: dict) -> dict:
                 "guests": args["guests"], "status": "active", "expires_at": expires.isoformat().replace("+00:00", "Z"),
                 "total_paise": availability["total_paise"]}
         ctx.store.entity_put(ctx.tenant_id, "inventory_hold", hold_id, hold)
-        ctx.store.record_action(ctx.tenant_id, "create_inventory_hold", args, {"hold_id": hold_id},
-                                 ctx.user_id, action_id="act-" + approval_key)
         return {"hold_id": hold_id, "status": "active", "expires_at": hold["expires_at"],
                 "total_paise": hold["total_paise"]}
 
@@ -187,8 +185,6 @@ def confirm_reservation(ctx, args: dict) -> dict:
         ctx.store.entity_put(ctx.tenant_id, "reservation", rid, reservation)
         hold["status"] = "converted"
         ctx.store.entity_put(ctx.tenant_id, "inventory_hold", args["hold_id"], hold)
-        ctx.store.record_action(ctx.tenant_id, "confirm_reservation", args, {"reservation_id": rid},
-                                ctx.user_id, action_id="act-" + (ctx.idempotency_key or rid))
         return {"status": "confirmed", "hold_id": args["hold_id"], "reservation_id": rid,
                 "payment_reference": reservation["payment_reference"]}
 
@@ -207,8 +203,6 @@ def cancel_reservation(ctx, args: dict) -> dict:
         r["refund_status"] = "pending" if refund else "not_applicable"
         r["refund_amount_paise"] = refund
         ctx.store.entity_put(ctx.tenant_id, "reservation", args["reservation_id"], r)
-        ctx.store.record_action(ctx.tenant_id, "cancel_reservation", args, {"reservation_id": args["reservation_id"]},
-                                ctx.user_id, action_id="act-" + (ctx.idempotency_key or args["reservation_id"]))
         return {"reservation_id": args["reservation_id"], "status": "cancelled", "refund_amount_paise": refund}
 
 
@@ -222,8 +216,6 @@ def issue_refund(ctx, args: dict) -> dict:
         r["refund_status"] = "refunded"
         r["refund_reference"] = "REF-SBX-" + args["reservation_id"]
         ctx.store.entity_put(ctx.tenant_id, "reservation", args["reservation_id"], r)
-        ctx.store.record_action(ctx.tenant_id, "issue_refund", args, {"refund_reference": r["refund_reference"]},
-                                ctx.user_id, action_id="act-" + (ctx.idempotency_key or args["reservation_id"]))
         return {"reservation_id": args["reservation_id"], "refund_status": "refunded",
                 "refund_reference": r["refund_reference"]}
 
