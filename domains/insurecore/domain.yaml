@@ -26,6 +26,9 @@ roles:
   - name: administrator
     description: "Platform administrator with full administrative review and audit access."
     scopes: ["ask", "records:read", "tools:read", "tools:write", "tools:approve", "docs:write", "audit:read", "ops:read"]
+  - name: compliance_auditor
+    description: "Read-only auditor who can review accessible policy guidance and audit/operations evidence without proposing business actions."
+    scopes: ["ask", "records:read", "tools:read", "audit:read", "ops:read"]
 entities:
   Product: {"product_code": "string", "name": "string", "base_rate_bps": "integer", "active": "boolean"}
   Quote: {"quote_id": "string", "product_code": "string", "premium_paise": "integer", "rule_version": "string"}
@@ -156,42 +159,39 @@ tools:
               claimed_paise: {type: integer}
               evidence_count: {type: integer}
 
-  - name: issue_policy
-    description: "Propose policy issuance from a rule-versioned indicative quote. Risk referrals require an underwriter as approver."
+  - name: submit_claim
+    description: "Submit a claim against an eligible policy. Policy effective dates, coverage category, exclusions and policyholder ownership are enforced server-side."
     kind: write
     scope: tools:write
     requires_approval: true
-    allowed_roles: ["insurance_agent", "underwriter", "administrator"]
-    triggers: ["issue policy", "create policy"]
+    allowed_roles: ["policyholder", "claims_officer", "administrator"]
+    example: "Submit claim CLM-9001 using policy POL-1001 incident date 2026-12-10 for 150000 paise loss type fire"
+    triggers: ["submit claim", "file claim"]
     arg_patterns:
+      claim_id: "\\b(CLM-\\d{4,8})\\b"
       policy_id: "\\b(POL-\\d{4,8})\\b"
-      policyholder_id: "for policyholder ([A-Za-z0-9_-]+)"
-      product_code: "\\b(HOME|MOTOR|HEALTH|TRAVEL|CYBER)\\b"
-      sum_insured_paise: "cover (\\d+)"
-      deductible_paise: "deductible (\\d+)"
-      effective_date: "effective (\\d{4}-\\d{2}-\\d{2})"
-      expiry_date: "until (\\d{4}-\\d{2}-\\d{2})"
+      incident_date: "incident date (\\d{4}-\\d{2}-\\d{2})"
+      claimed_paise: "for (\\d+) paise"
+      loss_type: "loss type ([A-Za-z_]+)"
     input_schema:
       type: object
       additionalProperties: false
-      required: ["policy_id", "policyholder_id", "product_code", "sum_insured_paise", "deductible_paise", "effective_date", "expiry_date"]
+      required: ["claim_id", "policy_id", "incident_date", "claimed_paise", "loss_type"]
       properties:
+        claim_id: {type: string, pattern: "^CLM-\\d{4,8}$"}
         policy_id: {type: string, pattern: "^POL-\\d{4,8}$"}
-        policyholder_id: {type: string, minLength: 3, maxLength: 80}
-        product_code: {type: string, enum: ["HOME", "MOTOR", "HEALTH", "TRAVEL", "CYBER"]}
-        sum_insured_paise: {type: integer, minimum: 10000, maximum: 100000000000}
-        deductible_paise: {type: integer, minimum: 0, maximum: 10000000000}
-        effective_date: {type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
-        expiry_date: {type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
-        risk_score: {type: integer, minimum: 0, maximum: 100}
+        incident_date: {type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
+        claimed_paise: {type: integer, minimum: 1, maximum: 100000000000}
+        loss_type: {type: string, enum: ["fire", "burglary", "storm", "collision", "medical", "travel", "cyber"]}
+        description: {type: string, minLength: 8, maxLength: 500}
     output_schema:
       type: object
       additionalProperties: false
-      required: ["policy_id", "status", "premium_paise", "action_id"]
+      required: ["claim_id", "policy_id", "status", "action_id"]
       properties:
+        claim_id: {type: string}
         policy_id: {type: string}
         status: {type: string}
-        premium_paise: {type: integer}
         action_id: {type: string}
 
   - name: renew_policy
@@ -251,38 +251,42 @@ tools:
         status: {type: string}
         action_id: {type: string}
 
-  - name: submit_claim
-    description: "Submit a claim against an eligible policy. Policy effective dates, coverage category, exclusions and policyholder ownership are enforced server-side."
+  - name: issue_policy
+    description: "Propose policy issuance from a rule-versioned indicative quote. Risk referrals require an underwriter as approver."
     kind: write
     scope: tools:write
     requires_approval: true
-    allowed_roles: ["policyholder", "claims_officer", "administrator"]
-    triggers: ["submit claim", "file claim"]
+    allowed_roles: ["insurance_agent", "underwriter", "administrator"]
+    triggers: ["issue policy", "create policy"]
     arg_patterns:
-      claim_id: "\\b(CLM-\\d{4,8})\\b"
       policy_id: "\\b(POL-\\d{4,8})\\b"
-      incident_date: "incident date (\\d{4}-\\d{2}-\\d{2})"
-      claimed_paise: "for (\\d+) paise"
-      loss_type: "loss type ([A-Za-z_]+)"
+      policyholder_id: "for policyholder ([A-Za-z0-9_-]+)"
+      product_code: "\\b(HOME|MOTOR|HEALTH|TRAVEL|CYBER)\\b"
+      sum_insured_paise: "cover (\\d+)"
+      deductible_paise: "deductible (\\d+)"
+      effective_date: "effective (\\d{4}-\\d{2}-\\d{2})"
+      expiry_date: "until (\\d{4}-\\d{2}-\\d{2})"
     input_schema:
       type: object
       additionalProperties: false
-      required: ["claim_id", "policy_id", "incident_date", "claimed_paise", "loss_type"]
+      required: ["policy_id", "policyholder_id", "product_code", "sum_insured_paise", "deductible_paise", "effective_date", "expiry_date"]
       properties:
-        claim_id: {type: string, pattern: "^CLM-\\d{4,8}$"}
         policy_id: {type: string, pattern: "^POL-\\d{4,8}$"}
-        incident_date: {type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
-        claimed_paise: {type: integer, minimum: 1, maximum: 100000000000}
-        loss_type: {type: string, enum: ["fire", "burglary", "storm", "collision", "medical", "travel", "cyber"]}
-        description: {type: string, minLength: 8, maxLength: 500}
+        policyholder_id: {type: string, minLength: 3, maxLength: 80}
+        product_code: {type: string, enum: ["HOME", "MOTOR", "HEALTH", "TRAVEL", "CYBER"]}
+        sum_insured_paise: {type: integer, minimum: 10000, maximum: 100000000000}
+        deductible_paise: {type: integer, minimum: 0, maximum: 10000000000}
+        effective_date: {type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
+        expiry_date: {type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
+        risk_score: {type: integer, minimum: 0, maximum: 100}
     output_schema:
       type: object
       additionalProperties: false
-      required: ["claim_id", "policy_id", "status", "action_id"]
+      required: ["policy_id", "status", "premium_paise", "action_id"]
       properties:
-        claim_id: {type: string}
         policy_id: {type: string}
         status: {type: string}
+        premium_paise: {type: integer}
         action_id: {type: string}
 
   - name: attach_claim_evidence
