@@ -13,7 +13,7 @@
         "readOnlyHint": true,
         "requiredScope": "tools:read",
         "requiresApproval": false,
-        "timeoutSeconds": 3
+        "timeoutSeconds": 3.0
       },
       "description": "Calculate an indicative premium in paise using a versioned Decimal rating rule. The result is not an underwriting approval.",
       "inputSchema": {
@@ -109,7 +109,7 @@
         "readOnlyHint": true,
         "requiredScope": "tools:read",
         "requiresApproval": false,
-        "timeoutSeconds": 3
+        "timeoutSeconds": 3.0
       },
       "description": "Read a policy and its effective dates, status, coverage amount, deductible and premium. Policyholders can only read their own policies.",
       "inputSchema": {
@@ -179,7 +179,7 @@
         "readOnlyHint": true,
         "requiredScope": "tools:read",
         "requiresApproval": false,
-        "timeoutSeconds": 3
+        "timeoutSeconds": 3.0
       },
       "description": "Read claim workflow status, claimed amount, evidence count and recommended settlement. Policyholders can only read their own claims.",
       "inputSchema": {
@@ -246,7 +246,7 @@
         "readOnlyHint": true,
         "requiredScope": "tools:read",
         "requiresApproval": false,
-        "timeoutSeconds": 3
+        "timeoutSeconds": 3.0
       },
       "description": "List tenant-scoped claims for authorized claims, underwriting and finance staff. Policyholders cannot enumerate other customers' claims.",
       "inputSchema": {
@@ -309,7 +309,7 @@
         "readOnlyHint": false,
         "requiredScope": "tools:write",
         "requiresApproval": true,
-        "timeoutSeconds": 3
+        "timeoutSeconds": 3.0
       },
       "description": "Propose policy issuance from a rule-versioned indicative quote. Risk referrals require an underwriter as approver.",
       "inputSchema": {
@@ -407,7 +407,7 @@
         "readOnlyHint": false,
         "requiredScope": "tools:write",
         "requiresApproval": true,
-        "timeoutSeconds": 3
+        "timeoutSeconds": 3.0
       },
       "description": "Propose a policy renewal for a bounded term. Renewal is approval-gated and the effective period is calculated without a coverage gap.",
       "inputSchema": {
@@ -466,7 +466,7 @@
         "readOnlyHint": false,
         "requiredScope": "tools:write",
         "requiresApproval": true,
-        "timeoutSeconds": 3
+        "timeoutSeconds": 3.0
       },
       "description": "Record an approval-gated policy endorsement note. Coverage terms are not silently changed by free text.",
       "inputSchema": {
@@ -531,7 +531,7 @@
         "readOnlyHint": false,
         "requiredScope": "tools:write",
         "requiresApproval": true,
-        "timeoutSeconds": 3
+        "timeoutSeconds": 3.0
       },
       "description": "Submit a claim against an eligible policy. Policy effective dates, coverage category, exclusions and policyholder ownership are enforced server-side.",
       "inputSchema": {
@@ -619,7 +619,7 @@
         "readOnlyHint": false,
         "requiredScope": "tools:write",
         "requiresApproval": true,
-        "timeoutSeconds": 3
+        "timeoutSeconds": 3.0
       },
       "description": "Attach evidence metadata to a claim. The current adapter stores synthetic sandbox references only; it does not upload real documents.",
       "inputSchema": {
@@ -699,7 +699,7 @@
         "readOnlyHint": false,
         "requiredScope": "tools:write",
         "requiresApproval": true,
-        "timeoutSeconds": 3
+        "timeoutSeconds": 3.0
       },
       "description": "Assess a complete claim and compute a bounded recommendation. This tool never approves or pays a claim.",
       "inputSchema": {
@@ -751,7 +751,7 @@
         "readOnlyHint": false,
         "requiredScope": "tools:write",
         "requiresApproval": true,
-        "timeoutSeconds": 3
+        "timeoutSeconds": 3.0
       },
       "description": "Record a policyholder appeal against an assessed or rejected claim. Appeal review remains a human decision.",
       "inputSchema": {
@@ -815,7 +815,7 @@
         "readOnlyHint": false,
         "requiredScope": "tools:write",
         "requiresApproval": true,
-        "timeoutSeconds": 3
+        "timeoutSeconds": 3.0
       },
       "description": "Propose a sandbox settlement for an assessed claim. Only finance officers or administrators can propose; a different approver must authorize it. Duplicate settlement is blocked.",
       "inputSchema": {
@@ -879,7 +879,7 @@
         "readOnlyHint": true,
         "requiredScope": "tools:read",
         "requiresApproval": false,
-        "timeoutSeconds": 3
+        "timeoutSeconds": 3.0
       },
       "description": "Read a recorded sandbox settlement. Finance, claims and administrator roles only.",
       "inputSchema": {
