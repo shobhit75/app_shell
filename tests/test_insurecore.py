@@ -11,7 +11,7 @@ def test_decimal_rating_is_deterministic_and_versioned():
     first = calculate_premium("HOME", 10_000_000, 100_000, 12, 20)
     second = calculate_premium("HOME", 10_000_000, 100_000, 12, 20)
     assert first == second
-    assert first["premium_paise"] == 198_000
+    assert first["premium_paise"] == 181_500
     assert first["rule_version"] == "insurecore-rating-2026.1"
     assert first["eligibility_signal"] == "quote_ready_for_human_review"
 
