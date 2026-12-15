@@ -155,7 +155,7 @@ tools:
         hold_id: {type: string}
         reservation_id: {type: string}
         payment_reference: {type: string}
-    allowed_roles: [traveler, booking_support_agent]
+    allowed_roles: [traveler]
   - name: cancel_reservation
     description: Cancel an owned confirmed reservation and calculate the refundable amount under the demo policy.
     kind: write
@@ -176,7 +176,7 @@ tools:
         reservation_id: {type: string}
         status: {type: string}
         refund_amount_paise: {type: integer}
-    allowed_roles: [traveler, booking_support_agent]
+    allowed_roles: [traveler]
   - name: issue_refund
     description: Issue the pending refund in the sandbox after a separate finance/platform approval.
     kind: write
