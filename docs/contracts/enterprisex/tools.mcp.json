@@ -2,6 +2,7 @@
   "tools": [
     {
       "annotations": {
+        "allowedRoles": [],
         "destructiveHint": false,
         "idempotentHint": true,
         "readOnlyHint": true,
@@ -46,6 +47,7 @@
     },
     {
       "annotations": {
+        "allowedRoles": [],
         "destructiveHint": true,
         "idempotentHint": true,
         "readOnlyHint": false,

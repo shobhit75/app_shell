@@ -159,3 +159,14 @@ def test_budget_endpoint_alerts(domain):
     role = role_with(rt, "ops:read")
     out = c.get("/v1/ops/budget", headers=tok(c, rt, role)).json()
     assert any(a["alert"] == "llm_p95_latency_ms" for a in out["alerts"]) and out["tokens_used_today"] > 0
+
+
+def test_dev_auth_routes_can_be_disabled_without_disabling_mock_demo(domain):
+    from engine.config import Settings
+    from engine.runtime import build_runtime
+
+    settings = Settings.from_env(env="dev", domain=domain, dev_auth_enabled=False, db_path=":memory:")
+    c = TestClient(create_app(runtime=build_runtime(settings)))
+    assert c.post("/v1/dev/token", json={"tenant_id": "acme", "user_id": "demo", "role": "traveler"}).status_code == 404
+    assert c.get("/v1/dev/roles").status_code == 404
+    assert c.get("/healthz").status_code == 200

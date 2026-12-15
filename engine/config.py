@@ -65,6 +65,7 @@ class Settings:
     # --- security ---
     auth_secret: str = _DEFAULT_SECRET
     token_ttl_s: int = 3600
+    dev_auth_enabled: bool = True  # set APP_DEV_AUTH_ENABLED=false when a demo frontend signs tokens server-side
     allowed_link_hosts: str = ""  # comma-separated allowlist for rendered links
     prompt_env: str = "dev"
     prompts_dir: str = "prompts"

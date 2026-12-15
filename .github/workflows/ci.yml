@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        domain: [enterprisex, agentsphere, learning, healthcare, ecommerce, hr, logistics, insurance, legal, itsm]
+        domain: [enterprisex, agentsphere, healthcare, ecommerce, hr, logistics, insurance, legal, tripsphere]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -63,7 +63,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        domain: [enterprisex, agentsphere, learning, healthcare, ecommerce, hr, logistics, insurance, legal, itsm]
+        domain: [enterprisex, agentsphere, healthcare, ecommerce, hr, logistics, insurance, legal, tripsphere]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -139,14 +139,14 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
     def metrics():
         return rt.metrics.render()
 
-    if s.env != "prod":
-        @app.post(f"{API_PREFIX}/dev/token", tags=["dev"], summary="Mint a dev token (disabled when APP_ENV=prod)")
+    if s.env != "prod" and s.dev_auth_enabled:
+        @app.post(f"{API_PREFIX}/dev/token", tags=["dev"], summary="Mint a dev token (disabled in prod or when APP_DEV_AUTH_ENABLED=false)")
         def dev_token(body: TokenIn):
             if body.role not in rt.pack.role_scopes:
                 raise HTTPException(400, "unknown_role")
             return {"token": issue_token(s.auth_secret, body.tenant_id, body.user_id, body.role, s.token_ttl_s)}
 
-    if s.env != "prod":
+    if s.env != "prod" and s.dev_auth_enabled:
         @app.get(f"{API_PREFIX}/dev/roles", tags=["dev"], summary="Role names for the dev login picker")
         def dev_roles():
             return {"domain": rt.pack.spec.name, "roles": [r.name for r in rt.pack.spec.roles]}
