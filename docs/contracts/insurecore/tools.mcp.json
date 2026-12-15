@@ -300,8 +300,8 @@
     {
       "annotations": {
         "allowedRoles": [
-          "insurance_agent",
-          "underwriter",
+          "policyholder",
+          "claims_officer",
           "administrator"
         ],
         "destructiveHint": true,
@@ -311,85 +311,75 @@
         "requiresApproval": true,
         "timeoutSeconds": 3.0
       },
-      "description": "Propose policy issuance from a rule-versioned indicative quote. Risk referrals require an underwriter as approver.",
+      "description": "Submit a claim against an eligible policy. Policy effective dates, coverage category, exclusions and policyholder ownership are enforced server-side.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
-          "deductible_paise": {
-            "maximum": 10000000000,
-            "minimum": 0,
+          "claim_id": {
+            "pattern": "^CLM-\\d{4,8}$",
+            "type": "string"
+          },
+          "claimed_paise": {
+            "maximum": 100000000000,
+            "minimum": 1,
             "type": "integer"
           },
-          "effective_date": {
+          "description": {
+            "maxLength": 500,
+            "minLength": 8,
+            "type": "string"
+          },
+          "incident_date": {
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "type": "string"
           },
-          "expiry_date": {
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "loss_type": {
+            "enum": [
+              "fire",
+              "burglary",
+              "storm",
+              "collision",
+              "medical",
+              "travel",
+              "cyber"
+            ],
             "type": "string"
           },
           "policy_id": {
             "pattern": "^POL-\\d{4,8}$",
             "type": "string"
-          },
-          "policyholder_id": {
-            "maxLength": 80,
-            "minLength": 3,
-            "type": "string"
-          },
-          "product_code": {
-            "enum": [
-              "HOME",
-              "MOTOR",
-              "HEALTH",
-              "TRAVEL",
-              "CYBER"
-            ],
-            "type": "string"
-          },
-          "risk_score": {
-            "maximum": 100,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "sum_insured_paise": {
-            "maximum": 100000000000,
-            "minimum": 10000,
-            "type": "integer"
           }
         },
         "required": [
+          "claim_id",
           "policy_id",
-          "policyholder_id",
-          "product_code",
-          "sum_insured_paise",
-          "deductible_paise",
-          "effective_date",
-          "expiry_date"
+          "incident_date",
+          "claimed_paise",
+          "loss_type"
         ],
         "type": "object"
       },
-      "name": "issue_policy",
+      "name": "submit_claim",
       "outputSchema": {
         "additionalProperties": false,
         "properties": {
           "action_id": {
             "type": "string"
           },
-          "policy_id": {
+          "claim_id": {
             "type": "string"
           },
-          "premium_paise": {
-            "type": "integer"
+          "policy_id": {
+            "type": "string"
           },
           "status": {
             "type": "string"
           }
         },
         "required": [
+          "claim_id",
           "policy_id",
           "status",
-          "premium_paise",
           "action_id"
         ],
         "type": "object"
@@ -522,8 +512,8 @@
     {
       "annotations": {
         "allowedRoles": [
-          "policyholder",
-          "claims_officer",
+          "insurance_agent",
+          "underwriter",
           "administrator"
         ],
         "destructiveHint": true,
@@ -533,75 +523,85 @@
         "requiresApproval": true,
         "timeoutSeconds": 3.0
       },
-      "description": "Submit a claim against an eligible policy. Policy effective dates, coverage category, exclusions and policyholder ownership are enforced server-side.",
+      "description": "Propose policy issuance from a rule-versioned indicative quote. Risk referrals require an underwriter as approver.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
-          "claim_id": {
-            "pattern": "^CLM-\\d{4,8}$",
-            "type": "string"
-          },
-          "claimed_paise": {
-            "maximum": 100000000000,
-            "minimum": 1,
+          "deductible_paise": {
+            "maximum": 10000000000,
+            "minimum": 0,
             "type": "integer"
           },
-          "description": {
-            "maxLength": 500,
-            "minLength": 8,
-            "type": "string"
-          },
-          "incident_date": {
+          "effective_date": {
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "type": "string"
           },
-          "loss_type": {
-            "enum": [
-              "fire",
-              "burglary",
-              "storm",
-              "collision",
-              "medical",
-              "travel",
-              "cyber"
-            ],
+          "expiry_date": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "type": "string"
           },
           "policy_id": {
             "pattern": "^POL-\\d{4,8}$",
             "type": "string"
+          },
+          "policyholder_id": {
+            "maxLength": 80,
+            "minLength": 3,
+            "type": "string"
+          },
+          "product_code": {
+            "enum": [
+              "HOME",
+              "MOTOR",
+              "HEALTH",
+              "TRAVEL",
+              "CYBER"
+            ],
+            "type": "string"
+          },
+          "risk_score": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sum_insured_paise": {
+            "maximum": 100000000000,
+            "minimum": 10000,
+            "type": "integer"
           }
         },
         "required": [
-          "claim_id",
           "policy_id",
-          "incident_date",
-          "claimed_paise",
-          "loss_type"
+          "policyholder_id",
+          "product_code",
+          "sum_insured_paise",
+          "deductible_paise",
+          "effective_date",
+          "expiry_date"
         ],
         "type": "object"
       },
-      "name": "submit_claim",
+      "name": "issue_policy",
       "outputSchema": {
         "additionalProperties": false,
         "properties": {
           "action_id": {
             "type": "string"
           },
-          "claim_id": {
-            "type": "string"
-          },
           "policy_id": {
             "type": "string"
+          },
+          "premium_paise": {
+            "type": "integer"
           },
           "status": {
             "type": "string"
           }
         },
         "required": [
-          "claim_id",
           "policy_id",
           "status",
+          "premium_paise",
           "action_id"
         ],
         "type": "object"
