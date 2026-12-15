@@ -1,6 +1,8 @@
 """InsureCore rating, access control and claims lifecycle regression tests."""
 from __future__ import annotations
 
+from datetime import date, timedelta
+
 import pytest
 
 from conftest import make_rt, principal
@@ -85,6 +87,46 @@ def test_assessment_requires_evidence_and_settlement_is_at_most_once():
     assert getattr(duplicate.value, "code", None) == "already_settled"
     assert rt.store.entity_get("acme", "settlement", "STL-CLM-7002")["status"] == "sandbox_approved"
 
+
+
+def test_expired_policy_renewal_does_not_backdate_coverage():
+    rt = make_rt("insurecore")
+    old_expiry = date.today() - timedelta(days=10)
+    policy = rt.store.entity_get("acme", "policy", "POL-1001")
+    policy["status"] = "expired"
+    policy["expiry_date"] = old_expiry.isoformat()
+    rt.store.entity_put("acme", "policy", "POL-1001", policy)
+
+    ctx = type("Ctx", (), {
+        "store": rt.store,
+        "tenant_id": "acme",
+        "user_id": "agent-1",
+        "role": "insurance_agent",
+        "idempotency_key": "renew-expired-policy",
+    })()
+    renewed = rt.pack.tool_impls["renew_policy"](
+        ctx, {"policy_id": "POL-1001", "renewal_term_months": 12}
+    )
+    updated = rt.store.entity_get("acme", "policy", "POL-1001")
+    assert renewed["status"] == "active"
+    assert updated["effective_date"] == date.today().isoformat()
+    assert updated["expiry_date"] > updated["effective_date"]
+
+    claim_ctx = type("Ctx", (), {
+        "store": rt.store,
+        "tenant_id": "acme",
+        "user_id": "policyholder-demo",
+        "role": "policyholder",
+        "idempotency_key": "claim-during-lapse",
+    })()
+    with pytest.raises(Exception) as exc:
+        rt.pack.tool_impls["submit_claim"](
+            claim_ctx,
+            {"claim_id": "CLM-9010", "policy_id": "POL-1001",
+             "incident_date": (date.today() - timedelta(days=5)).isoformat(),
+             "claimed_paise": 150000, "loss_type": "fire"},
+        )
+    assert getattr(exc.value, "code", None) == "policy_not_eligible"
 
 def test_claim_submission_checks_policy_dates_and_cover():
     rt = make_rt("insurecore")
