@@ -13,7 +13,7 @@ PROPERTIES = {
     "PROP-1003": {"name": "Central Park Suites", "city": "Indore", "status": "active", "address": "Vijay Nagar, Indore", "rating": 4.1},
 }
 ROOMS = {
-    "ROOM-1001": {"property_id": "PROP-1001", "name": "Deluxe King", "max_guests": 3, "rate_paise": 420000, "units": 2},
+    "ROOM-1001": {"property_id": "PROP-1001", "name": "Deluxe King", "max_guests": 3, "rate_paise": 420000, "units": 1},
     "ROOM-1002": {"property_id": "PROP-1001", "name": "Family Suite", "max_guests": 5, "rate_paise": 680000, "units": 1},
     "ROOM-2001": {"property_id": "PROP-1002", "name": "Heritage Double", "max_guests": 2, "rate_paise": 350000, "units": 4},
     "ROOM-3001": {"property_id": "PROP-1003", "name": "Executive Room", "max_guests": 2, "rate_paise": 510000, "units": 3},
