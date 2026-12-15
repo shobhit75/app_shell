@@ -29,7 +29,7 @@ REQUIRED_KEYS = {"answer", "citations", "verified_facts", "confidence", "warning
 
 
 def _principal(rt, case) -> Principal:
-    return Principal(case["tenant_id"], "eval-user", case["role"], frozenset(rt.pack.role_scopes[case["role"]]))
+    return Principal(case["tenant_id"], case.get("user_id", "eval-user"), case["role"], frozenset(rt.pack.role_scopes[case["role"]]))
 
 
 def _blob(resp: dict) -> str:
