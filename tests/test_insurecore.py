@@ -104,3 +104,51 @@ def test_claim_submission_checks_policy_dates_and_cover():
              "claimed_paise": 150000, "loss_type": "fire"},
         )
     assert getattr(exc.value, "code", None) == "policy_not_eligible"
+
+
+def test_claims_analytics_flags_data_and_workflow_anomalies(monkeypatch):
+    from fastapi.testclient import TestClient
+    from domains.insurecore.analytics_api import create_app
+
+    monkeypatch.setenv("APP_INSURECORE_ANALYTICS_TOKEN", "test-secret")
+    client = TestClient(create_app())
+    batch = {
+        "claims": [
+            {"claim_id": "CLM-8101", "status": "assessed", "claimed_paise": 10000,
+             "recommended_settlement_paise": 8000, "settled_paise": 9000,
+             "evidence_count": 1, "submitted_at": "2026-12-01T09:00:00Z",
+             "assessed_at": "2026-12-01T21:00:00Z"},
+            {"claim_id": "CLM-8101", "status": "under_review", "claimed_paise": 4000,
+             "evidence_count": 0},
+        ]
+    }
+    response = client.post("/v1/analytics/claims", json=batch, headers={"X-Analytics-Token": "test-secret"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["claim_volume"] == 2
+    assert body["average_submission_to_assessment_hours"] == 12.0
+    codes = {item["code"] for item in body["risk_indicators"]}
+    assert {"duplicate_claim_id", "evidence_missing_after_submission",
+            "settlement_above_claim_or_assessment"} <= codes
+    assert "no coverage" in body["decision_boundary"].lower()
+
+
+def test_claims_analytics_requires_internal_token(monkeypatch):
+    from fastapi.testclient import TestClient
+    from domains.insurecore.analytics_api import create_app
+
+    monkeypatch.setenv("APP_INSURECORE_ANALYTICS_TOKEN", "test-secret")
+    client = TestClient(create_app())
+    response = client.post("/v1/analytics/claims", json={"claims": []})
+    assert response.status_code == 401
+
+
+def test_claims_analytics_fails_closed_without_token(monkeypatch):
+    from fastapi.testclient import TestClient
+    from domains.insurecore.analytics_api import create_app
+
+    monkeypatch.delenv("APP_INSURECORE_ANALYTICS_TOKEN", raising=False)
+    client = TestClient(create_app())
+    response = client.post("/v1/analytics/claims", json={"claims": []},
+                           headers={"X-Analytics-Token": "anything"})
+    assert response.status_code == 503
