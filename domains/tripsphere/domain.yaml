@@ -106,7 +106,7 @@ tools:
         payment_status: {type: string}
         check_in: {type: string}
         check_out: {type: string}
-    allowed_roles: [traveler, property_manager, booking_support_agent, platform_administrator, finance_agent, compliance_auditor]
+    allowed_roles: [traveler, property_manager, booking_support_agent, platform_administrator, finance_agent]
   - name: create_inventory_hold
     description: Place a 15-minute inventory hold after a serialized overlap check. Requires approval.
     kind: write
