@@ -76,9 +76,9 @@ def test_traveler_cannot_read_or_cancel_another_travelers_reservation():
     with pytest.raises(ToolError) as exc:
         rt.tools.propose(traveler, "get_reservation", {"reservation_id": "RSV-DEMO-1001"})
     assert exc.value.code == "forbidden"
-    with pytest.raises(ToolError) as exc:
-        rt.tools.propose(traveler, "cancel_reservation", {"reservation_id": "RSV-DEMO-1001"})
-    assert exc.value.code == "forbidden"
+    proposal = rt.tools.propose(traveler, "cancel_reservation", {"reservation_id": "RSV-DEMO-1001"})
+    result = approve(rt, proposal)
+    assert result["status"] == "failed" and result["error"] == "forbidden"
 
 
 def test_confirmed_booking_can_be_cancelled_and_refunded_in_sandbox():
