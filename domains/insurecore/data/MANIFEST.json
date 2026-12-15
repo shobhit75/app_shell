@@ -1,0 +1,22 @@
+{
+  "dataset": "insurecore-synthetic",
+  "dataset_version": "1.1.0",
+  "generator_version": "2",
+  "seed": 115,
+  "records": 25,
+  "golden_cases": 25,
+  "sha256": {
+    "synthetic.jsonl": "4813b31c4316a9cc9bc347427a51d6c04751ff3fe619dfabc2f18a423a0ce574",
+    "golden.jsonl": "f73f6884da3ca8b05410d813130f89732508331b823d21b65deb05c5a0caa4c4"
+  },
+  "provenance": "100% synthetic. Generated deterministically by engine/synth.py from domains/<name>/domain.yaml (synth: block). Contains no real people, accounts or records.",
+  "transformations": [
+    "template expansion with seeded RNG",
+    "canary injection (cross-tenant, injection, PII, deleted, revoked, conflicting)"
+  ],
+  "limitations": [
+    "Templated language: retrieval results will look better than on messy real text.",
+    "Hash-embedding baseline: lexical, not semantic; validate with a real embedding model before production.",
+    "Two tenants only; scale and skew effects are not represented."
+  ]
+}
