@@ -450,4 +450,4 @@ synth:
       range: [3, 30]
       title: "{subject} claim notification rule"
       text: "The {metric} for {subject} policies is {n} days from the incident date. Effective {date}."
-      roles: ["policyholder", "insurance_agent", "underwriter", "claims_officer", "finance_officer", "administrator"]
+      roles: ["policyholder", "insurance_agent", "underwriter", "claims_officer", "administrator"]
