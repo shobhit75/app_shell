@@ -443,7 +443,7 @@ synth:
       range: [5000, 200000]
       title: "{subject} deductible terms"
       text: "The {metric} for {subject} policies is {n} INR. It applies to each covered claim. Effective {date}."
-      roles: ["policyholder", "insurance_agent", "underwriter", "claims_officer", "finance_officer", "administrator"]
+      roles: ["policyholder", "insurance_agent", "underwriter", "claims_officer", "finance_officer", "administrator", "compliance_auditor"]
     - kind: claim_deadline
       metric: claim notification window
       unit: days
