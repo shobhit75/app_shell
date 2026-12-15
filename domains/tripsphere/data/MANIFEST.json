@@ -1,0 +1,20 @@
+{
+  "dataset": "tripsphere-synthetic",
+  "dataset_version": "1.1.0",
+  "generator_version": "2",
+  "seed": 111,
+  "records": 35,
+  "golden_cases": 45,
+  "sha256": {},
+  "provenance": "100% synthetic. Generated deterministically from domains/tripsphere/domain.yaml. Contains no real people, bookings, payment credentials or records.",
+  "transformations": [
+    "template expansion with seeded values",
+    "canary injection (cross-tenant, injection, PII, deleted, revoked, conflicting)"
+  ],
+  "limitations": [
+    "Synthetic properties and inventory only; not a live hotel supply feed.",
+    "Sandbox payment outcomes are simulated; no real money is moved.",
+    "Hash-embedding baseline is lexical, not semantic; validate with a real embedding model before production.",
+    "Two tenants only; scale and skew effects are not represented."
+  ]
+}
