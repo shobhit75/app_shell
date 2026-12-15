@@ -2,7 +2,7 @@
 
 A multi-domain engine for grounded, secure, agentic AI features. **~95% of the code is identical for every project**; a project is a *domain pack* (`domains/<name>/`): schema + roles + tool contracts, the AI-logic function, a synthetic dataset, and 5+ job roles.
 
-**Nine active applications:** `agentsphere` (AgentSphere), `logistics` (RouteSphere), `enterprisex` (EnterpriseX), `tripsphere` (TripSphere), `healthcare`, `ecommerce`, `hr`, `insurance`, and `legal`. The starter packs `learning` and `itsm` have been retired from the active registry; TripSphere takes the fourth slot, leaving nine active applications.
+**Nine active applications, in order:** `agentsphere` (AgentSphere), `logistics` (RouteSphere), `enterprisex` (EnterpriseX), `tripsphere` (TripSphere), `insurecore` (InsureCore), `ecommerce`, `hr`, `healthcare`, and `legal`. The former `insurance` pack has been upgraded and renamed `insurecore` for slot five. Healthcare remains active in slot eight. The starter packs `learning` and `itsm` remain retired.
 
 | Shared (never edited per project) | Per domain (`domains/<name>/`) |
 |---|---|
@@ -19,6 +19,9 @@ make test
 make eval DOMAIN=tripsphere
 make demo-ui DOMAIN=tripsphere
 make test-domain DOMAIN=tripsphere
+make eval DOMAIN=insurecore
+make demo-ui DOMAIN=insurecore
+make test-domain DOMAIN=insurecore
 make run-api DOMAIN=tripsphere
 docker compose up --build
 ```
@@ -45,6 +48,37 @@ TripSphere is the fourth application on the shared shell. It currently provides 
 | 14 Production deployment | Shared API deployment only; public travel UI, HTTPS, durable DB and backups not yet verified |
 | 15 Incident simulation | Double-booking and payment-failure cases represented in tests; full RCA drill pending |
 
+
+## InsureCore — application 5
+
+InsureCore replaces the former generic `insurance` pack. It is built on the shared domain-pack engine and follows the Project 12 handbook's policy, underwriting and claims scope. The domain includes six roles (policyholder, insurance agent, underwriter, claims officer, finance officer and administrator), versioned Decimal premium estimates in integer paise, policy issue/renewal/endorsement, policy-eligible claim submission, evidence metadata, claim assessment, appeals and approval-gated sandbox settlement.
+
+The claims analytics service is a separate internal FastAPI app:
+```bash
+APP_INSURECORE_ANALYTICS_TOKEN=<secret> uvicorn domains.insurecore.analytics_api:app --host 0.0.0.0 --port 8001
+```
+It requires `X-Analytics-Token` on `POST /v1/analytics/claims`, limits batches to 5,000 events and reports operational indicators only. It does not decide coverage, fraud, underwriting or payment.
+
+| Handbook assessment | Current evidence and remaining gap |
+|---|---|
+| 01 Insurance frontend | Available through the shared Streamlit shell; dedicated Next.js policyholder/agent/underwriter/claims/admin portals remain pending. |
+| 02 Insurance backend APIs | Shared FastAPI domain tools cover quotes/rating, policies, endorsements, renewals, claims, evidence, assessment, appeals and settlement. The handbook's separate Express REST layer remains pending. |
+| 03 Insurance database | Tenant-scoped records and transactions use the shared SQLite store. PostgreSQL schema/migrations and a production Postgres adapter remain pending for InsureCore. |
+| 04 Insurance access security | Server-side role/scope checks, policyholder ownership checks and approval-gated writes are implemented. Production IdP/session lifecycle and real document permissions remain pending. |
+| 05 Python premium and eligibility engine | Decimal-based, versioned premium estimate, bounded inputs and policy-period/coverage/exclusion eligibility checks are implemented. Pricing rules are illustrative, not actuarial advice. |
+| 06 FastAPI claims analytics | Separate token-protected FastAPI service reports claim volume, processing time and evidence/settlement/chronology anomalies. Indicators are not automated underwriting decisions. |
+| 07 Claims workflow engine | Claim submission, evidence gate, assessment, appeal, settlement and compensation paths are implemented on the shared transactional store. |
+| 08 Insurance integrations | Synthetic sandbox evidence references only. Real object storage, identity verification, payment and email/SMS adapters plus webhook-signature/retry testing remain pending. |
+| 09 Docker insurance stack | Shared Docker/Compose baseline exists; dedicated analytics worker, PostgreSQL and Redis service topology remains pending. |
+| 10 Git change governance | Changes are isolated in a feature branch and reviewed through a PR; protected-branch/rating-rule governance needs repository policy configuration. |
+| 11 Insurance CI/CD | InsureCore is added to the domain test/evaluation and deck matrices; workflow run evidence is pending. |
+| 12 Claims and policy testing | Tests cover Decimal rating, invalid inputs, policyholder ownership, policy dates/coverage, missing evidence, duplicate settlement and analytics indicators. Full concurrency and payout retry tests remain to be added. |
+| 13 Insurance API documentation | Shared OpenAPI/tool-contract export applies; a reviewed InsureCore Postman collection remains pending. |
+| 14 Insurance deployment | No InsureCore production deployment, durable document store, encrypted backup or restore drill is claimed. |
+| 15 Insurance incident simulation | Duplicate-settlement and validation regression cases are covered by tests; a full incident/RCA exercise remains pending. |
+
+**Scope boundary:** all sample customers, policies, claims and evidence are synthetic. A settlement is only a sandbox state transition, not a funds transfer. This implementation is an engineering assessment baseline, not an insurance-compliance certification or production-ready insurer platform.
+
 ## Existing platform capabilities
 The shared engine provides the FastAPI API, Streamlit UI shell, role-based tool gateway, approval workflow, audit trail, RAG, safety controls, evaluation harness, Docker baseline and GitHub Actions. Domain-specific behavior belongs in domain packs.
 
@@ -53,4 +87,4 @@ The shared engine provides the FastAPI API, Streamlit UI shell, role-based tool 
 - The runtime store is SQLite. PostgreSQL schema/migrations exist, but the engine does not yet ship a production Postgres store implementation.
 - Evaluations use the mock model; they prove pipeline, safety and tool behavior, not LLM quality.
 - Auth is HMAC dev tokens; production should front this with an IdP.
-- All records and payment references are synthetic. TripSphere is not a live booking or payment platform.
+- All records and payment references are synthetic. TripSphere is not a live booking or payment platform; InsureCore settlements and evidence references are sandbox-only.
