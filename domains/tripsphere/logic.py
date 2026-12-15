@@ -152,8 +152,11 @@ def create_inventory_hold(ctx, args: dict) -> dict:
                 "guests": args["guests"], "status": "active", "expires_at": expires.isoformat().replace("+00:00", "Z"),
                 "total_paise": availability["total_paise"]}
         ctx.store.entity_put(ctx.tenant_id, "inventory_hold", hold_id, hold)
+        action_id = "act-" + approval_key
+        ctx.store.record_action(ctx.tenant_id, "create_inventory_hold", args, {"hold_id": hold_id},
+                                ctx.user_id, action_id=action_id)
         return {"hold_id": hold_id, "status": "active", "expires_at": hold["expires_at"],
-                "total_paise": hold["total_paise"]}
+                "total_paise": hold["total_paise"], "action_id": action_id}
 
 
 def confirm_reservation(ctx, args: dict) -> dict:
@@ -170,12 +173,18 @@ def confirm_reservation(ctx, args: dict) -> dict:
         if args["payment_outcome"] == "failed":
             hold["status"] = "payment_failed"
             ctx.store.entity_put(ctx.tenant_id, "inventory_hold", args["hold_id"], hold)
-            return {"status": "payment_failed", "hold_id": args["hold_id"]}
+            action_id = "act-" + (ctx.idempotency_key or args["hold_id"])
+            ctx.store.record_action(ctx.tenant_id, "confirm_reservation", args, {"status": "payment_failed"},
+                                    ctx.user_id, action_id=action_id)
+            return {"status": "payment_failed", "hold_id": args["hold_id"], "action_id": action_id}
         rid = "RSV-" + args["hold_id"].removeprefix("HLD-")
         existing = ctx.store.entity_get(ctx.tenant_id, "reservation", rid)
+        action_id = "act-" + (ctx.idempotency_key or rid)
         if existing:
+            ctx.store.record_action(ctx.tenant_id, "confirm_reservation", args, {"reservation_id": rid},
+                                    ctx.user_id, action_id=action_id)
             return {"status": existing["status"], "hold_id": args["hold_id"], "reservation_id": rid,
-                    "payment_reference": existing["payment_reference"]}
+                    "payment_reference": existing["payment_reference"], "action_id": action_id}
         reservation = {"traveler_id": hold["traveler_id"], "property_id": hold["property_id"],
                        "room_type_id": hold["room_type_id"], "check_in": hold["check_in"],
                        "check_out": hold["check_out"], "guests": hold["guests"],
@@ -185,8 +194,10 @@ def confirm_reservation(ctx, args: dict) -> dict:
         ctx.store.entity_put(ctx.tenant_id, "reservation", rid, reservation)
         hold["status"] = "converted"
         ctx.store.entity_put(ctx.tenant_id, "inventory_hold", args["hold_id"], hold)
+        ctx.store.record_action(ctx.tenant_id, "confirm_reservation", args, {"reservation_id": rid},
+                                ctx.user_id, action_id=action_id)
         return {"status": "confirmed", "hold_id": args["hold_id"], "reservation_id": rid,
-                "payment_reference": reservation["payment_reference"]}
+                "payment_reference": reservation["payment_reference"], "action_id": action_id}
 
 
 def cancel_reservation(ctx, args: dict) -> dict:
@@ -203,7 +214,11 @@ def cancel_reservation(ctx, args: dict) -> dict:
         r["refund_status"] = "pending" if refund else "not_applicable"
         r["refund_amount_paise"] = refund
         ctx.store.entity_put(ctx.tenant_id, "reservation", args["reservation_id"], r)
-        return {"reservation_id": args["reservation_id"], "status": "cancelled", "refund_amount_paise": refund}
+        action_id = "act-" + (ctx.idempotency_key or args["reservation_id"])
+        ctx.store.record_action(ctx.tenant_id, "cancel_reservation", args, {"reservation_id": args["reservation_id"]},
+                                ctx.user_id, action_id=action_id)
+        return {"reservation_id": args["reservation_id"], "status": "cancelled",
+                "refund_amount_paise": refund, "action_id": action_id}
 
 
 def issue_refund(ctx, args: dict) -> dict:
@@ -216,8 +231,11 @@ def issue_refund(ctx, args: dict) -> dict:
         r["refund_status"] = "refunded"
         r["refund_reference"] = "REF-SBX-" + args["reservation_id"]
         ctx.store.entity_put(ctx.tenant_id, "reservation", args["reservation_id"], r)
+        action_id = "act-" + (ctx.idempotency_key or args["reservation_id"])
+        ctx.store.record_action(ctx.tenant_id, "issue_refund", args, {"refund_reference": r["refund_reference"]},
+                                ctx.user_id, action_id=action_id)
         return {"reservation_id": args["reservation_id"], "refund_status": "refunded",
-                "refund_reference": r["refund_reference"]}
+                "refund_reference": r["refund_reference"], "action_id": action_id}
 
 
 def _compensate_hold(ctx, args: dict, result: dict) -> dict:
@@ -251,7 +269,34 @@ TOOLS = {
     "cancel_reservation": cancel_reservation,
     "issue_refund": issue_refund,
 }
-COMPENSATORS = {"create_inventory_hold": _compensate_hold, "cancel_reservation": _compensate_cancel}
+COMPENSATORS = {"create_inventory_hold": _compensate_hold, "confirm_reservation": _compensate_confirm, "cancel_reservation": _compensate_cancel, "issue_refund": _compensate_refund}
+
+
+def _compensate_confirm(ctx, args: dict, result: dict) -> dict:
+    rid = result.get("reservation_id")
+    if not rid:
+        raise ToolError("compensation_conflict", "no confirmed reservation exists to reverse")
+    r = _get(ctx, "reservation", rid)
+    if r.get("payment_status") != "succeeded" or r.get("status") != "confirmed":
+        raise ToolError("compensation_conflict", "reservation is no longer in a reversible confirmed state")
+    r["status"] = "cancelled"
+    r["payment_status"] = "reversed"
+    r["refund_status"] = "reversed"
+    r["refund_amount_paise"] = int(r["total_paise"])
+    r["refund_reference"] = "REV-SBX-" + rid
+    ctx.store.entity_put(ctx.tenant_id, "reservation", rid, r)
+    return {"reversed": True, "reservation_id": rid}
+
+
+def _compensate_refund(ctx, args: dict, result: dict) -> dict:
+    rid = args["reservation_id"]
+    r = _get(ctx, "reservation", rid)
+    if r.get("refund_status") != "refunded":
+        raise ToolError("compensation_conflict", "sandbox refund is no longer in a reversible state")
+    r["refund_status"] = "reversed"
+    r["refund_reference"] = "REV-SBX-" + rid
+    ctx.store.entity_put(ctx.tenant_id, "reservation", rid, r)
+    return {"reversed": True, "reservation_id": rid}
 
 
 def ai_logic(question: str, evidence: list[dict]) -> dict:
