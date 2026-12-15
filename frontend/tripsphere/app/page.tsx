@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 
 type Role =
   | "traveler"
@@ -119,11 +120,11 @@ function dateLabel(date: string): string {
   return new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(date + "T00:00:00"));
 }
 
-function ErrorNote({ children }: { children: React.ReactNode }) {
+function ErrorNote({ children }: { children: ReactNode }) {
   return <div className="error-note" role="alert">{children}</div>;
 }
 
-function SuccessNote({ children }: { children: React.ReactNode }) {
+function SuccessNote({ children }: { children: ReactNode }) {
   return <div className="success-note" role="status">{children}</div>;
 }
 
