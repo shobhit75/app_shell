@@ -1,0 +1,219 @@
+name: tripsphere
+title: TripSphere
+description: Travel search, hotel inventory, date-based availability, reservation lifecycle, sandbox payments and itinerary management.
+guidance: >
+  Use synthetic property and traveler records only. Never claim a reservation is confirmed until the
+  reservation state and sandbox payment status are both confirmed by tools. Availability is date-range
+  specific; check-out is exclusive. Holds expire after 15 minutes. All writes require a separate human approver.
+capstone: >
+  Two concurrent travelers must not reserve the last room for overlapping dates. Expired holds must not
+  block inventory. A failed sandbox payment must never create a confirmed reservation. Traveler ownership
+  and property-staff permissions are enforced server-side.
+roles:
+  - name: traveler
+    description: Searches properties and manages only their own holds, reservations and itinerary.
+    scopes: [ask, records:read, tools:read, tools:write]
+  - name: property_manager
+    description: Manages property inventory and approves property-side booking actions.
+    scopes: [ask, records:read, tools:read, tools:write, tools:approve, docs:write, ops:read]
+  - name: booking_support_agent
+    description: Assists travelers and manages reservation support within tenant scope.
+    scopes: [ask, records:read, tools:read, tools:write]
+  - name: platform_administrator
+    description: Platform operations, policy ownership and approvals.
+    scopes: [ask, records:read, tools:read, tools:write, tools:approve, docs:write, ops:read]
+  - name: revenue_manager
+    description: Reviews rate plans, pricing and booking performance.
+    scopes: [ask, records:read, tools:read, docs:write, ops:read]
+  - name: inventory_operator
+    description: Maintains room availability and inventory records.
+    scopes: [ask, records:read, tools:read, tools:write]
+  - name: finance_agent
+    description: Reviews sandbox payment and refund status.
+    scopes: [ask, records:read, tools:read, tools:write, tools:approve, audit:read, ops:read]
+  - name: compliance_auditor
+    description: Reviews access, booking and payment audit trails.
+    scopes: [ask, records:read, tools:read, audit:read, ops:read]
+entities:
+  Property: {id: string, name: string, city: string, status: string}
+  RoomType: {id: string, property_id: string, name: string, max_guests: integer, rate_paise: integer, units: integer}
+  InventoryHold: {id: string, property_id: string, room_type_id: string, traveler_id: string, check_in: string, check_out: string, status: string, expires_at: string}
+  Reservation: {id: string, traveler_id: string, property_id: string, room_type_id: string, check_in: string, check_out: string, status: string, payment_status: string}
+tools:
+  - name: search_properties
+    description: Search active synthetic properties by city and optional guest count.
+    kind: read
+    scope: tools:read
+    example: "Find properties in Bhopal for 2 guests"
+    triggers: ["find properties", "search hotels", "properties in"]
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [city]
+      properties:
+        city: {type: string, minLength: 2, maxLength: 60}
+        guests: {type: integer, minimum: 1, maximum: 12}
+    output_schema:
+      type: object
+      required: [properties]
+      properties:
+        properties: {type: array, items: {type: object}}
+    allowed_roles: [traveler, property_manager, booking_support_agent, platform_administrator, revenue_manager, inventory_operator, finance_agent, compliance_auditor]
+  - name: check_availability
+    description: Check date-range availability for one property and room type. Check-out date is exclusive.
+    kind: read
+    scope: tools:read
+    example: "Check availability at PROP-1001 room ROOM-1001 from 2027-01-10 to 2027-01-13 for 2 guests"
+    triggers: ["check availability", "available rooms"]
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [property_id, room_type_id, check_in, check_out, guests]
+      properties:
+        property_id: {type: string, pattern: "^PROP-[0-9]{4}$"}
+        room_type_id: {type: string, pattern: "^ROOM-[0-9]{4}$"}
+        check_in: {type: string, format: date}
+        check_out: {type: string, format: date}
+        guests: {type: integer, minimum: 1, maximum: 12}
+    output_schema:
+      type: object
+      required: [property_id, room_type_id, available, nights, total_paise]
+      properties:
+        property_id: {type: string}
+        room_type_id: {type: string}
+        available: {type: boolean}
+        nights: {type: integer}
+        total_paise: {type: integer}
+    allowed_roles: [traveler, property_manager, booking_support_agent, platform_administrator, revenue_manager, inventory_operator, finance_agent, compliance_auditor]
+  - name: get_reservation
+    description: Read a reservation only when the caller owns it or has an authorized staff role.
+    kind: read
+    scope: tools:read
+    example: "Show reservation RSV-DEMO-1001"
+    triggers: ["reservation status", "show reservation"]
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [reservation_id]
+      properties:
+        reservation_id: {type: string, pattern: "^RSV-[A-Z0-9-]{4,32}$"}
+    output_schema:
+      type: object
+      required: [reservation_id, status, payment_status, check_in, check_out]
+      properties:
+        reservation_id: {type: string}
+        status: {type: string}
+        payment_status: {type: string}
+        check_in: {type: string}
+        check_out: {type: string}
+    allowed_roles: [traveler, property_manager, booking_support_agent, platform_administrator, finance_agent, compliance_auditor]
+  - name: create_inventory_hold
+    description: Place a 15-minute inventory hold after a serialized overlap check. Requires approval.
+    kind: write
+    scope: tools:write
+    requires_approval: true
+    example: "Hold room ROOM-1001 at PROP-1001 from 2027-01-10 to 2027-01-13 for 2 guests"
+    triggers: ["hold room", "reserve room hold", "create booking hold"]
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [property_id, room_type_id, check_in, check_out, guests]
+      properties:
+        property_id: {type: string, pattern: "^PROP-[0-9]{4}$"}
+        room_type_id: {type: string, pattern: "^ROOM-[0-9]{4}$"}
+        check_in: {type: string, format: date}
+        check_out: {type: string, format: date}
+        guests: {type: integer, minimum: 1, maximum: 12}
+    output_schema:
+      type: object
+      required: [hold_id, status, expires_at, total_paise]
+      properties:
+        hold_id: {type: string}
+        status: {type: string}
+        expires_at: {type: string}
+        total_paise: {type: integer}
+    allowed_roles: [traveler, booking_support_agent]
+  - name: confirm_reservation
+    description: Confirm a valid hold using a simulated sandbox payment outcome; failed payment releases the hold.
+    kind: write
+    scope: tools:write
+    requires_approval: true
+    example: "Confirm hold HLD-DEMO-1001 with sandbox payment success"
+    triggers: ["confirm reservation", "confirm booking"]
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [hold_id, payment_outcome]
+      properties:
+        hold_id: {type: string, pattern: "^HLD-[A-Z0-9-]{4,32}$"}
+        payment_outcome: {type: string, enum: [succeeded, failed]}
+    output_schema:
+      type: object
+      required: [status, hold_id]
+      properties:
+        status: {type: string}
+        hold_id: {type: string}
+        reservation_id: {type: string}
+        payment_reference: {type: string}
+    allowed_roles: [traveler, booking_support_agent]
+  - name: cancel_reservation
+    description: Cancel an owned confirmed reservation and calculate the refundable amount under the demo policy.
+    kind: write
+    scope: tools:write
+    requires_approval: true
+    example: "Cancel reservation RSV-DEMO-1001"
+    triggers: ["cancel reservation", "cancel booking"]
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [reservation_id]
+      properties:
+        reservation_id: {type: string, pattern: "^RSV-[A-Z0-9-]{4,32}$"}
+    output_schema:
+      type: object
+      required: [reservation_id, status, refund_amount_paise]
+      properties:
+        reservation_id: {type: string}
+        status: {type: string}
+        refund_amount_paise: {type: integer}
+    allowed_roles: [traveler, booking_support_agent]
+  - name: issue_refund
+    description: Issue the pending refund in the sandbox after a separate finance/platform approval.
+    kind: write
+    scope: tools:write
+    requires_approval: true
+    example: "Issue sandbox refund for reservation RSV-DEMO-1001"
+    triggers: ["issue refund", "refund reservation"]
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [reservation_id]
+      properties:
+        reservation_id: {type: string, pattern: "^RSV-[A-Z0-9-]{4,32}$"}
+    output_schema:
+      type: object
+      required: [reservation_id, refund_status, refund_reference]
+      properties:
+        reservation_id: {type: string}
+        refund_status: {type: string}
+        refund_reference: {type: string}
+    allowed_roles: [booking_support_agent, finance_agent]
+synth:
+  seed: 111
+  tenants: [acme, globex]
+  subjects: [Bhopal, Indore, Ujjain, Jaipur, Pune, Mumbai, Delhi, Hyderabad]
+  kinds:
+    - kind: property_policy
+      metric: standard check-in time
+      unit: local time
+      range: [12, 16]
+      title: "{subject} property check-in policy"
+      text: "The standard check-in time in {subject} is {n}:00 local time. Early check-in requests are reviewed {m} hours in advance. Effective {date}."
+      roles: [traveler, property_manager, booking_support_agent, platform_administrator, revenue_manager, inventory_operator, finance_agent, compliance_auditor]
+    - kind: cancellation_policy
+      metric: standard cancellation notice
+      unit: hours
+      range: [12, 72]
+      title: "{subject} cancellation policy"
+      text: "The standard cancellation notice for properties in {subject} is {n} hours. Refund review is completed within {m} business days. Effective {date}."
+      roles: [traveler, property_manager, booking_support_agent, platform_administrator, revenue_manager, inventory_operator, finance_agent, compliance_auditor]
