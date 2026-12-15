@@ -67,8 +67,8 @@
           "retention_days": {
             "anyOf": [
               {
-                "maximum": 3650,
-                "minimum": 1,
+                "maximum": 3650.0,
+                "minimum": 1.0,
                 "type": "integer"
               },
               {
@@ -127,8 +127,8 @@
           },
           "rating": {
             "description": "-1 wrong, 0 neutral, 1 helpful",
-            "maximum": 1,
-            "minimum": -1,
+            "maximum": 1.0,
+            "minimum": -1.0,
             "title": "Rating",
             "type": "integer"
           }
@@ -219,8 +219,8 @@
     }
   },
   "info": {
-    "description": "Policy, premium-estimation and claims workflow API for synthetic InsureCore records. Premium estimates are not underwriting decisions; settlement writes require human approval and remain sandbox-only.\n\nGenerated text is labelled and never presented as verified fact.",
-    "title": "InsureCore Policy and Claims API",
+    "description": "Synthetic insurance platform for quotes, policy lifecycle, claims evidence, assessment, appeals and settlement control.\n\nGenerated text is labelled and never presented as verified fact.",
+    "title": "InsureCore \u2014 Digital Insurance Policy, Underwriting & Claims API",
     "version": "1.0.0"
   },
   "openapi": "3.1.0",
