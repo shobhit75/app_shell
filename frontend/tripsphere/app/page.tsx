@@ -77,13 +77,12 @@ const NAV = [
 type Tab = (typeof NAV)[number]["id"];
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if (init?.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   const response = await fetch(url, {
     ...init,
     cache: "no-store",
-    headers: {
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
-      ...(init?.headers || {})
-    }
+    headers
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
