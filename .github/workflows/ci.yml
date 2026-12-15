@@ -63,7 +63,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        domain: [enterprisex, agentsphere, healthcare, ecommerce, hr, logistics, insurecore, legal, tripsphere]
+        domain: [agentsphere, logistics, enterprisex, tripsphere, insurecore, ecommerce, hr, healthcare, legal]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
