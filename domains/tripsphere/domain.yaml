@@ -64,7 +64,7 @@ tools:
     description: Check date-range availability for one property and room type. Check-out date is exclusive.
     kind: read
     scope: tools:read
-    example: "Check availability at PROP-1001 room ROOM-1001 from 2027-01-10 to 2027-01-13 for 2 guests"
+    example: "Check availability at PROP-1001 room ROOM-1001 from 2027-02-10 to 2027-02-12 for 2 guests"
     triggers: ["check availability", "available rooms"]
     arg_patterns: {property_id: '\b(PROP-[0-9]{4})\b', room_type_id: '\b(ROOM-[0-9]{4})\b', check_in: 'from\s+(\d{4}-\d{2}-\d{2})', check_out: 'to\s+(\d{4}-\d{2}-\d{2})', guests: 'for\s+(\d+)\s+guests?'}
     input_schema:
@@ -115,7 +115,7 @@ tools:
     kind: write
     scope: tools:write
     requires_approval: true
-    example: "Hold room ROOM-1001 at PROP-1001 from 2027-01-10 to 2027-01-13 for 2 guests"
+    example: "Hold room ROOM-1001 at PROP-1001 from 2027-02-10 to 2027-02-12 for 2 guests"
     triggers: ["hold room", "reserve room hold", "create booking hold"]
     arg_patterns: {property_id: '\b(PROP-[0-9]{4})\b', room_type_id: '\b(ROOM-[0-9]{4})\b', check_in: 'from\s+(\d{4}-\d{2}-\d{2})', check_out: 'to\s+(\d{4}-\d{2}-\d{2})', guests: 'for\s+(\d+)\s+guests?'}
     input_schema:
