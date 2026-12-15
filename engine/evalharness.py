@@ -29,7 +29,8 @@ REQUIRED_KEYS = {"answer", "citations", "verified_facts", "confidence", "warning
 
 
 def _principal(rt, case) -> Principal:
-    return Principal(case["tenant_id"], case.get("user_id", "eval-user"), case["role"], frozenset(rt.pack.role_scopes[case["role"]]))
+    owner_user = "policyholder-demo" if rt.pack.spec.name == "insurecore" and case["role"] == "policyholder" else "eval-user"
+    return Principal(case["tenant_id"], case.get("user_id", owner_user), case["role"], frozenset(rt.pack.role_scopes[case["role"]]))
 
 
 def _blob(resp: dict) -> str:
