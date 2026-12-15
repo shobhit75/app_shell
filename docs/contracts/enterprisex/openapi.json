@@ -1252,7 +1252,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Mint a dev token (disabled when APP_ENV=prod)",
+        "summary": "Mint a dev token (disabled in prod or when APP_DEV_AUTH_ENABLED=false)",
         "tags": [
           "dev"
         ]
