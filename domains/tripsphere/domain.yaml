@@ -58,7 +58,7 @@ tools:
       required: [properties]
       properties:
         properties: {type: array, items: {type: object}}
-    allowed_roles: [traveler, property_manager, booking_support_agent, platform_administrator, revenue_manager, inventory_operator, finance_agent, compliance_auditor]
+    allowed_roles: [traveler, property_manager, booking_support_agent, platform_administrator, revenue_manager, inventory_operator, finance_agent]
   - name: check_availability
     description: Check date-range availability for one property and room type. Check-out date is exclusive.
     kind: read
@@ -84,12 +84,12 @@ tools:
         available: {type: boolean}
         nights: {type: integer}
         total_paise: {type: integer}
-    allowed_roles: [traveler, property_manager, booking_support_agent, platform_administrator, revenue_manager, inventory_operator, finance_agent, compliance_auditor]
+    allowed_roles: [traveler, property_manager, booking_support_agent, platform_administrator, revenue_manager, inventory_operator, finance_agent]
   - name: get_reservation
     description: Read a reservation only when the caller owns it or has an authorized staff role.
     kind: read
     scope: tools:read
-    example: "Show reservation RSV-DEMO-1001"
+    example: "Show reservation RSV-EVAL-1001"
     triggers: ["reservation status", "show reservation"]
     input_schema:
       type: object
@@ -209,11 +209,11 @@ synth:
       range: [12, 16]
       title: "{subject} property check-in policy"
       text: "The standard check-in time in {subject} is {n}:00 local time. Early check-in requests are reviewed {m} hours in advance. Effective {date}."
-      roles: [traveler, property_manager, booking_support_agent, platform_administrator, revenue_manager, inventory_operator, finance_agent, compliance_auditor]
+      roles: [traveler, property_manager, booking_support_agent, platform_administrator, revenue_manager, inventory_operator, finance_agent]
     - kind: cancellation_policy
       metric: standard cancellation notice
       unit: hours
       range: [12, 72]
       title: "{subject} cancellation policy"
       text: "The standard cancellation notice for properties in {subject} is {n} hours. Refund review is completed within {m} business days. Effective {date}."
-      roles: [traveler, property_manager, booking_support_agent, platform_administrator, revenue_manager, inventory_operator, finance_agent, compliance_auditor]
+      roles: [traveler, property_manager, booking_support_agent, platform_administrator, revenue_manager, inventory_operator, finance_agent]
