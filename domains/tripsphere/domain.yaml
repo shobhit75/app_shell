@@ -46,6 +46,7 @@ tools:
     scope: tools:read
     example: "Find properties in Bhopal for 2 guests"
     triggers: ["find properties", "search hotels", "properties in"]
+    arg_patterns: {city: '(?:in|for)\s+(Bhopal|Indore|Ujjain|Jaipur|Pune|Mumbai|Delhi|Hyderabad)\b', guests: 'for\s+(\d+)\s+guests?'}
     input_schema:
       type: object
       additionalProperties: false
@@ -65,6 +66,7 @@ tools:
     scope: tools:read
     example: "Check availability at PROP-1001 room ROOM-1001 from 2027-01-10 to 2027-01-13 for 2 guests"
     triggers: ["check availability", "available rooms"]
+    arg_patterns: {property_id: '\b(PROP-[0-9]{4})\b', room_type_id: '\b(ROOM-[0-9]{4})\b', check_in: 'from\s+(\d{4}-\d{2}-\d{2})', check_out: 'to\s+(\d{4}-\d{2}-\d{2})', guests: 'for\s+(\d+)\s+guests?'}
     input_schema:
       type: object
       additionalProperties: false
@@ -91,6 +93,7 @@ tools:
     scope: tools:read
     example: "Show reservation RSV-EVAL-1001"
     triggers: ["reservation status", "show reservation"]
+    arg_patterns: {reservation_id: '\b(RSV-[A-Z0-9-]{4,32})\b'}
     input_schema:
       type: object
       additionalProperties: false
@@ -114,6 +117,7 @@ tools:
     requires_approval: true
     example: "Hold room ROOM-1001 at PROP-1001 from 2027-01-10 to 2027-01-13 for 2 guests"
     triggers: ["hold room", "reserve room hold", "create booking hold"]
+    arg_patterns: {property_id: '\b(PROP-[0-9]{4})\b', room_type_id: '\b(ROOM-[0-9]{4})\b', check_in: 'from\s+(\d{4}-\d{2}-\d{2})', check_out: 'to\s+(\d{4}-\d{2}-\d{2})', guests: 'for\s+(\d+)\s+guests?'}
     input_schema:
       type: object
       additionalProperties: false
@@ -138,8 +142,9 @@ tools:
     kind: write
     scope: tools:write
     requires_approval: true
-    example: "Confirm hold HLD-DEMO-1001 with sandbox payment success"
+    example: "Confirm hold HLD-DEMO-1001 with sandbox payment succeeded"
     triggers: ["confirm reservation", "confirm booking"]
+    arg_patterns: {hold_id: '\b(HLD-[A-Z0-9-]{4,32})\b', payment_outcome: '\b(succeeded|failed)\b'}
     input_schema:
       type: object
       additionalProperties: false
@@ -163,6 +168,7 @@ tools:
     requires_approval: true
     example: "Cancel reservation RSV-DEMO-1001"
     triggers: ["cancel reservation", "cancel booking"]
+    arg_patterns: {reservation_id: '\b(RSV-[A-Z0-9-]{4,32})\b'}
     input_schema:
       type: object
       additionalProperties: false
@@ -184,6 +190,7 @@ tools:
     requires_approval: true
     example: "Issue sandbox refund for reservation RSV-DEMO-1001"
     triggers: ["issue refund", "refund reservation"]
+    arg_patterns: {reservation_id: '\b(RSV-[A-Z0-9-]{4,32})\b'}
     input_schema:
       type: object
       additionalProperties: false
