@@ -143,7 +143,7 @@ tools:
     scope: tools:write
     requires_approval: true
     example: "Confirm hold HLD-DEMO-1001 with sandbox payment succeeded"
-    triggers: ["confirm reservation", "confirm booking"]
+    triggers: ["confirm reservation", "confirm booking", "confirm hold"]
     arg_patterns: {hold_id: '\b(HLD-[A-Z0-9-]{4,32})\b', payment_outcome: '\b(succeeded|failed)\b'}
     input_schema:
       type: object
@@ -188,7 +188,7 @@ tools:
     kind: write
     scope: tools:write
     requires_approval: true
-    example: "Issue sandbox refund for reservation RSV-DEMO-1001"
+    example: "Issue refund for reservation RSV-DEMO-1001 in sandbox"
     triggers: ["issue refund", "refund reservation"]
     arg_patterns: {reservation_id: '\b(RSV-[A-Z0-9-]{4,32})\b'}
     input_schema:
