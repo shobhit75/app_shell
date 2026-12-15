@@ -1,5 +1,6 @@
 """TripSphere reservation invariants and lifecycle tests."""
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -45,15 +46,18 @@ def test_failed_sandbox_payment_never_confirms_reservation():
     assert rt.store.entity_get("acme", "reservation", "RSV-" + hold_id.removeprefix("HLD-")) is None
 
 
-def test_overlapping_holds_cannot_consume_more_than_available_inventory():
+def test_concurrent_overlapping_holds_cannot_consume_the_last_room():
     rt = make_rt("tripsphere", ai_enabled=False, agent_enabled=False)
-    traveler = principal(rt, "traveler", "traveler-1")
-    first = rt.tools.propose(traveler, "create_inventory_hold", hold_args())
-    assert approve(rt, first)["status"] == "executed"
+    first = rt.tools.propose(principal(rt, "traveler", "traveler-1"), "create_inventory_hold", hold_args())
     second = rt.tools.propose(principal(rt, "traveler", "traveler-2"), "create_inventory_hold", hold_args("2027-02-11", "2027-02-13"))
-    failed = approve(rt, second)
-    assert failed["status"] == "failed"
-    assert failed["error"] == "sold_out"
+
+    def decide(proposal, manager):
+        return rt.tools.decide(principal(rt, "property_manager", manager), proposal["approval_id"], True, "concurrency test")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda pair: decide(*pair), [(first, "manager-1"), (second, "manager-2")]))
+    assert sorted(x["status"] for x in results) == ["executed", "failed"]
+    assert [x.get("error") for x in results if x["status"] == "failed"] == ["sold_out"]
 
 
 def test_inventory_hold_allows_non_overlapping_dates():
@@ -98,3 +102,17 @@ def test_property_room_mismatch_and_guest_overflow_are_rejected():
     too_many = dict(hold_args(), guests=5)
     with pytest.raises(ToolError, match="guest count"):
         rt.tools.propose(traveler, "check_availability", too_many)
+
+    
+def test_expired_hold_does_not_block_inventory():
+    rt = make_rt("tripsphere", ai_enabled=False, agent_enabled=False)
+    traveler = principal(rt, "traveler", "traveler-1")
+    first = rt.tools.propose(traveler, "create_inventory_hold", hold_args())
+    assert approve(rt, first)["status"] == "executed"
+    hold_id = "HLD-" + first["approval_id"][:12].upper()
+    expired = rt.store.entity_get("acme", "inventory_hold", hold_id)
+    expired["expires_at"] = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat().replace("+00:00", "Z")
+    rt.store.entity_put("acme", "inventory_hold", hold_id, expired)
+
+    second = rt.tools.propose(principal(rt, "traveler", "traveler-2"), "create_inventory_hold", hold_args())
+    assert approve(rt, second)["status"] == "executed"
