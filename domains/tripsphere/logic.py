@@ -19,6 +19,7 @@ ROOMS = {
     "ROOM-3001": {"property_id": "PROP-1003", "name": "Executive Room", "max_guests": 2, "rate_paise": 510000, "units": 3},
 }
 DEMO_RESERVATION = "RSV-DEMO-1001"
+EVAL_RESERVATION = "RSV-EVAL-1001"
 
 
 def setup(store) -> None:
@@ -30,6 +31,14 @@ def setup(store) -> None:
             "check_in": "2027-01-10", "check_out": "2027-01-12", "guests": 2, "nights": 2,
             "total_paise": 840000, "status": "confirmed", "payment_status": "succeeded",
             "payment_reference": "PAY-SBX-DEMO-1001", "refund_status": "none", "refund_amount_paise": 0,
+        }
+    })
+    store.entity_seed(TENANTS, "reservation", {
+        EVAL_RESERVATION: {
+            "traveler_id": "eval-user", "property_id": "PROP-1001", "room_type_id": "ROOM-1001",
+            "check_in": "2027-03-10", "check_out": "2027-03-12", "guests": 2, "nights": 2,
+            "total_paise": 840000, "status": "confirmed", "payment_status": "succeeded",
+            "payment_reference": "PAY-SBX-EVAL-1001", "refund_status": "none", "refund_amount_paise": 0,
         }
     })
 
