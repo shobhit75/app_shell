@@ -13,7 +13,7 @@ InsureCore is application 5 in the nine-app shell. It upgrades the former `domai
 | `finance_officer` | Propose and authorize sandbox settlement under the approval gateway |
 | `administrator` | Administrative, audit and approval oversight |
 
-Role scopes are declared in `domains/insurecore/domain.yaml`. Policyholder reads are record-owner checked in the domain logic. Write operations use the shared human-approval gateway and audit trail.
+Role scopes are declared in `domains/insurecore/domain.yaml`. In addition to the six Project 12 business roles, the pack defines a supplemental `compliance_auditor` persona with read-only document, audit and operations access for least-privilege review in the shared engine. Policyholder reads are record-owner checked in the domain logic. Write operations use the shared human-approval gateway and audit trail.
 
 ## Business workflow
 
