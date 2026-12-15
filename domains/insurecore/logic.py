@@ -12,7 +12,7 @@ from typing import Any
 from engine.store import new_id, utcnow
 from engine.tools import ToolError
 
-from .rating import RatingInputError, calculate_premium
+from domains.insurecore.rating import RatingInputError, calculate_premium
 
 TENANTS = ["acme", "globex"]
 SEED_POLICIES = {
