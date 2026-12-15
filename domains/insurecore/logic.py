@@ -238,6 +238,11 @@ def renew_policy(ctx, args: dict) -> dict:
             _error("policy_not_renewable", "policy is not in a renewable state")
         old_end = _date(policy["expiry_date"], "expiry_date")
         renewal_start = max(date.today(), old_end)
+        # An expired policy must not remain eligible during the lapse between
+        # its original expiry and a later renewal. Start the renewed period
+        # today when the old term has already ended.
+        if renewal_start > old_end:
+            policy["effective_date"] = renewal_start.isoformat()
         month0 = renewal_start.month - 1 + months
         year = renewal_start.year + month0 // 12
         month = month0 % 12 + 1
