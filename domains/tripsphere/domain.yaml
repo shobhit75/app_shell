@@ -130,12 +130,13 @@ tools:
         guests: {type: integer, minimum: 1, maximum: 12}
     output_schema:
       type: object
-      required: [hold_id, status, expires_at, total_paise]
+      required: [hold_id, status, expires_at, total_paise, action_id]
       properties:
         hold_id: {type: string}
         status: {type: string}
         expires_at: {type: string}
         total_paise: {type: integer}
+        action_id: {type: string}
     allowed_roles: [traveler, booking_support_agent]
   - name: confirm_reservation
     description: Confirm a valid hold using a simulated sandbox payment outcome; failed payment releases the hold.
@@ -154,12 +155,13 @@ tools:
         payment_outcome: {type: string, enum: [succeeded, failed]}
     output_schema:
       type: object
-      required: [status, hold_id]
+      required: [status, hold_id, action_id]
       properties:
         status: {type: string}
         hold_id: {type: string}
         reservation_id: {type: string}
         payment_reference: {type: string}
+        action_id: {type: string}
     allowed_roles: [traveler]
   - name: cancel_reservation
     description: Cancel an owned confirmed reservation and calculate the refundable amount under the demo policy.
@@ -177,11 +179,12 @@ tools:
         reservation_id: {type: string, pattern: "^RSV-[A-Z0-9-]{4,32}$"}
     output_schema:
       type: object
-      required: [reservation_id, status, refund_amount_paise]
+      required: [reservation_id, status, refund_amount_paise, action_id]
       properties:
         reservation_id: {type: string}
         status: {type: string}
         refund_amount_paise: {type: integer}
+        action_id: {type: string}
     allowed_roles: [traveler]
   - name: issue_refund
     description: Issue the pending refund in the sandbox after a separate finance/platform approval.
@@ -199,11 +202,12 @@ tools:
         reservation_id: {type: string, pattern: "^RSV-[A-Z0-9-]{4,32}$"}
     output_schema:
       type: object
-      required: [reservation_id, refund_status, refund_reference]
+      required: [reservation_id, refund_status, refund_reference, action_id]
       properties:
         reservation_id: {type: string}
         refund_status: {type: string}
         refund_reference: {type: string}
+        action_id: {type: string}
     allowed_roles: [booking_support_agent, finance_agent]
 synth:
   seed: 111
