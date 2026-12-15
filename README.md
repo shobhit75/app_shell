@@ -2,7 +2,7 @@
 
 A multi-domain engine for grounded, secure, agentic AI features. **~95% of the code is identical for every project**; a project is a *domain pack* (`domains/<name>/`): schema + roles + tool contracts, the AI-logic function, a synthetic dataset, and 5+ job roles.
 
-**Nine active applications:** `agentsphere` (AgentSphere), `logistics` (RouteSphere), `enterprisex` (EnterpriseX), `tripsphere` (TripSphere), `healthcare`, `ecommerce`, `hr`, `insurance`, and `legal`. TripSphere replaces the former ITSM sample pack so the platform remains at nine active apps.
+**Nine active applications:** `agentsphere` (AgentSphere), `logistics` (RouteSphere), `enterprisex` (EnterpriseX), `tripsphere` (TripSphere), `healthcare`, `ecommerce`, `hr`, `insurance`, and `legal`. The starter packs `learning` and `itsm` have been retired from the active registry; TripSphere takes the fourth slot, leaving nine active applications.
 
 | Shared (never edited per project) | Per domain (`domains/<name>/`) |
 |---|---|
