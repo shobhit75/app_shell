@@ -152,3 +152,12 @@ def test_claims_analytics_fails_closed_without_token(monkeypatch):
     response = client.post("/v1/analytics/claims", json={"claims": []},
                            headers={"X-Analytics-Token": "anything"})
     assert response.status_code == 503
+
+
+def test_nine_application_registry_order():
+    from engine.domain import list_domains
+
+    assert list_domains() == [
+        "agentsphere", "logistics", "enterprisex", "tripsphere", "insurecore",
+        "ecommerce", "hr", "healthcare", "legal",
+    ]
