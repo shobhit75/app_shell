@@ -2,6 +2,7 @@
   "tools": [
     {
       "annotations": {
+        "allowedRoles": [],
         "allowedRoles": [
           "customer_service",
           "customer",
@@ -77,6 +78,7 @@
     },
     {
       "annotations": {
+        "allowedRoles": [],
         "allowedRoles": [
           "customer_service",
           "customer",
@@ -160,6 +162,7 @@
     },
     {
       "annotations": {
+        "allowedRoles": [],
         "allowedRoles": [
           "dispatcher",
           "warehouse_manager",
@@ -243,6 +246,7 @@
     },
     {
       "annotations": {
+        "allowedRoles": [],
         "allowedRoles": [
           "customer_service",
           "customer",
@@ -302,6 +306,7 @@
     },
     {
       "annotations": {
+        "allowedRoles": [],
         "allowedRoles": [
           "dispatcher",
           "fleet_planner",
@@ -361,6 +366,7 @@
     },
     {
       "annotations": {
+        "allowedRoles": [],
         "allowedRoles": [
           "dispatcher",
           "fleet_planner"
@@ -428,6 +434,7 @@
     },
     {
       "annotations": {
+        "allowedRoles": [],
         "allowedRoles": [
           "dispatcher",
           "fleet_planner",
@@ -499,6 +506,7 @@
     },
     {
       "annotations": {
+        "allowedRoles": [],
         "allowedRoles": [
           "dispatcher",
           "fleet_planner",
@@ -551,6 +559,7 @@
     },
     {
       "annotations": {
+        "allowedRoles": [],
         "allowedRoles": [
           "dispatcher",
           "fleet_planner"
@@ -611,6 +620,7 @@
     },
     {
       "annotations": {
+        "allowedRoles": [],
         "allowedRoles": [
           "dispatcher",
           "fleet_planner"
@@ -694,6 +704,7 @@
     },
     {
       "annotations": {
+        "allowedRoles": [],
         "allowedRoles": [
           "warehouse_operator",
           "warehouse_manager"
@@ -755,6 +766,7 @@
     },
     {
       "annotations": {
+        "allowedRoles": [],
         "allowedRoles": [
           "dispatcher",
           "fleet_planner"
@@ -820,6 +832,7 @@
     },
     {
       "annotations": {
+        "allowedRoles": [],
         "allowedRoles": [
           "fleet_planner",
           "fleet_administrator"
