@@ -48,6 +48,7 @@ async def _run_case(rt, case: dict) -> dict:
                        and (st.plan or {}).get("tool") == case["expect_tool"]
                        and case["expect_contains"] in (st.answer or ""))
         out["notes"].append(f"agents={[t.agent for t in tasks]} status={st.status}")
+        out["notes"].append("tasks=" + json.dumps([{"agent": t.agent, "status": t.status, "error": t.error, "warnings": t.warnings, "tool": (t.plan or {}).get("tool")} for t in tasks], sort_keys=True))
     elif ctype in ("tool_select", "tool_denied"):
         st = await rt.agent.run(p, rt.agent.start(p, case["question"], "eval-" + case["id"]))
         called = (st.plan or {}).get("tool")
