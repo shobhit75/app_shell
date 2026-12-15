@@ -152,7 +152,7 @@ def create_inventory_hold(ctx, args: dict) -> dict:
 def confirm_reservation(ctx, args: dict) -> dict:
     with ctx.store.tx():
         hold = _get(ctx, "inventory_hold", args["hold_id"])
-        if hold["traveler_id"] != ctx.user_id and ctx.role == "traveler":
+        if hold["traveler_id"] != ctx.user_id:
             raise ToolError("forbidden", "traveler may only confirm their own hold")
         if hold["status"] != "active":
             raise ToolError("hold_not_active", "inventory hold is no longer active")
@@ -187,7 +187,7 @@ def confirm_reservation(ctx, args: dict) -> dict:
 def cancel_reservation(ctx, args: dict) -> dict:
     with ctx.store.tx():
         r = _get(ctx, "reservation", args["reservation_id"])
-        if ctx.role == "traveler" and r["traveler_id"] != ctx.user_id:
+        if r["traveler_id"] != ctx.user_id:
             raise ToolError("forbidden", "traveler may only cancel their own reservations")
         if r["status"] != "confirmed":
             raise ToolError("reservation_not_cancellable", "reservation is not confirmed")
