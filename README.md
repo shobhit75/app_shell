@@ -51,7 +51,7 @@ TripSphere is the fourth application on the shared shell. It currently provides 
 
 ## InsureCore — application 5
 
-InsureCore replaces the former generic `insurance` pack. It is built on the shared domain-pack engine and follows the Project 12 handbook's policy, underwriting and claims scope. The domain includes six roles (policyholder, insurance agent, underwriter, claims officer, finance officer and administrator), versioned Decimal premium estimates in integer paise, policy issue/renewal/endorsement, policy-eligible claim submission, evidence metadata, claim assessment, appeals and approval-gated sandbox settlement.
+InsureCore replaces the former generic `insurance` pack. It is built on the shared domain-pack engine and follows the Project 12 handbook's policy, underwriting and claims scope. The six Project 12 business roles are policyholder, insurance agent, underwriter, claims officer, finance officer and administrator; a supplemental read-only `compliance_auditor` persona supports least-privilege review. InsureCore includes versioned Decimal premium estimates in integer paise, policy issue/renewal/endorsement, policy-eligible claim submission, evidence metadata, claim assessment, appeals and approval-gated sandbox settlement.
 
 The claims analytics service is a separate internal FastAPI app:
 ```bash
@@ -73,7 +73,7 @@ It requires `X-Analytics-Token` on `POST /v1/analytics/claims`, limits batches t
 | 10 Git change governance | Changes are isolated in a feature branch and reviewed through a PR; protected-branch/rating-rule governance needs repository policy configuration. |
 | 11 Insurance CI/CD | InsureCore is added to the domain test/evaluation and deck matrices; workflow run evidence is pending. |
 | 12 Claims and policy testing | Tests cover Decimal rating, invalid inputs, policyholder ownership, policy dates/coverage, missing evidence, duplicate settlement and analytics indicators. Full concurrency and payout retry tests remain to be added. |
-| 13 Insurance API documentation | Shared OpenAPI/tool-contract export applies; a reviewed InsureCore Postman collection remains pending. |
+| 13 Insurance API documentation | Shared API OpenAPI snapshot, analytics OpenAPI, MCP tool manifest and starter Postman collection are committed; expand the Postman scenarios to cover every assessment. |
 | 14 Insurance deployment | No InsureCore production deployment, durable document store, encrypted backup or restore drill is claimed. |
 | 15 Insurance incident simulation | Duplicate-settlement and validation regression cases are covered by tests; a full incident/RCA exercise remains pending. |
 
