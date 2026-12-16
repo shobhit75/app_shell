@@ -12,9 +12,9 @@ A multi-domain engine for grounded, secure, agentic AI features. **~95% of the c
 | `pytest` suite (parametrized over every domain) | |
 | GitHub Actions CI/CD, Marp deck generator, Docker | |
 
-## Vercel-hosted browser workspace
+## Netlify static browser workspace
 
-The browser workspace is served from `public/` by the same FastAPI application that serves the versioned API. Vercel serves the static files through its CDN while API endpoints remain on the FastAPI function. The frontend uses same-origin `/v1` requests, so a separate frontend project and CORS configuration are not required.
+The browser workspace is a static HTML/CSS/JavaScript site under `public/`; `netlify.toml` publishes that directory to Netlify. The interactive UI calls the versioned FastAPI API using same-origin `/v1` paths. Netlify hosts the static frontend, but the Python API in `engine/api.py` must run on a separate Python-capable service and be connected with a Netlify `/v1/*` proxy rewrite before sign-in and workspace actions can work. A static-only Netlify deploy is therefore a frontend deployment, not a complete application deployment.
 
 - `/` — responsive workspace and domain-pack catalogue.
 - `/v1/apps` — installed domain packs, with the active runtime clearly marked.
@@ -23,7 +23,7 @@ The browser workspace is served from `public/` by the same FastAPI application t
 
 The deployment runs **one active domain per FastAPI runtime**. Other packs appear in the catalogue as installed, not as separately running applications. Set `APP_DOMAIN` for a domain-specific deployment. The UI never pretends that selecting a catalogue tile switches the server runtime.
 
-See [Vercel workspace deployment and security notes](docs/VERCEL-WORKSPACE.md). The Streamlit shell remains available for local development; it is not the hosted Vercel frontend.
+See [Netlify workspace deployment and security notes](docs/NETLIFY-WORKSPACE.md). The Streamlit shell remains available for local development; it is not the hosted browser frontend.
 
 ## Quick start (no API key, no network)
 ```bash
