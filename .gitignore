@@ -7,3 +7,4 @@ reports/
 .pytest_cache/
 .pipeline_state.json
 node_modules/
+.netlify/
