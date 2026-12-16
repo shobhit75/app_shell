@@ -5,9 +5,10 @@
 This repository keeps one FastAPI application as the API and application host. The browser UI is plain static HTML, CSS and JavaScript under `public/`. The FastAPI app mounts `public/` at the root after registering its API and documentation routes:
 
 - Vercel serves the static frontend files through its CDN.
-- FastAPI handles `/healthz`, `/readyz`, `/docs`, `/openapi.json` and the `/v1/*` endpoints.
+- FastAPI handles `/` (serving the `public/index.html` entrypoint), `/healthz`, `/readyz`, `/docs`, `/openapi.json` and the `/v1/*` endpoints.
+- Static assets live under `public/assets/` and are mounted at `/assets`; Vercel can serve these files through its CDN.
+- The asset mount is registered last and is narrow, so unknown API paths still return the normal FastAPI 404 rather than a static-files 405.
 - The frontend calls `/v1/*` on the same origin, avoiding a separate frontend deployment and browser CORS configuration.
-- The root mount is registered last so it does not shadow health, docs or API routes.
 
 The FastAPI runtime is pinned to Python 3.12 by `.python-version`.
 
