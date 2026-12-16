@@ -79,8 +79,8 @@
           "retention_days": {
             "anyOf": [
               {
-                "maximum": 3650.0,
-                "minimum": 1.0,
+                "maximum": 3650,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -139,8 +139,8 @@
           },
           "rating": {
             "description": "-1 wrong, 0 neutral, 1 helpful",
-            "maximum": 1.0,
-            "minimum": -1.0,
+            "maximum": 1,
+            "minimum": -1,
             "title": "Rating",
             "type": "integer"
           }
@@ -207,8 +207,8 @@
       "InvoiceLineIn": {
         "properties": {
           "quantity": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 1000000.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1000000,
             "title": "Quantity",
             "type": "integer"
           },
@@ -219,8 +219,8 @@
             "type": "string"
           },
           "unit_price_cents": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 100000000.0,
+            "exclusiveMinimum": 0,
+            "maximum": 100000000,
             "title": "Unit Price Cents",
             "type": "integer"
           }
@@ -242,8 +242,8 @@
             "type": "string"
           },
           "quantity": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 1000000.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1000000,
             "title": "Quantity",
             "type": "integer"
           },
@@ -254,8 +254,8 @@
             "type": "string"
           },
           "unit_price_cents": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 100000000.0,
+            "exclusiveMinimum": 0,
+            "maximum": 100000000,
             "title": "Unit Price Cents",
             "type": "integer"
           }
@@ -336,13 +336,13 @@
       "ReceiptLineIn": {
         "properties": {
           "line_no": {
-            "exclusiveMinimum": 0.0,
+            "exclusiveMinimum": 0,
             "title": "Line No",
             "type": "integer"
           },
           "quantity": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 1000000.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1000000,
             "title": "Quantity",
             "type": "integer"
           },
@@ -433,8 +433,8 @@
             "type": "string"
           },
           "payment_terms_days": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 3650.0,
+            "exclusiveMinimum": 0,
+            "maximum": 3650,
             "title": "Payment Terms Days",
             "type": "integer"
           },
@@ -954,6 +954,26 @@
         "summary": "Reject",
         "tags": [
           "approvals"
+        ]
+      }
+    },
+    "/v1/apps": {
+      "get": {
+        "description": "Public, non-customer-data catalogue. Only the active pack is served by this runtime.",
+        "operationId": "apps_v1_apps_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Installed domain packs and the active runtime",
+        "tags": [
+          "domain"
         ]
       }
     },
