@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -77,8 +78,16 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
 
     @app.get("/", response_class=FileResponse, include_in_schema=False, tags=["ops"])
     def home():
-        """Serve the static browser workspace entrypoint."""
-        return FileResponse("public/index.html", media_type="text/html", headers={"Cache-Control": "no-store"})
+        """Serve the workspace entrypoint when it is present in the function bundle.
+
+        On Vercel, public/index.html is normally served directly by the CDN before
+        this function route is invoked. The guarded fallback also keeps local
+        development convenient without making the function import depend on public/.
+        """
+        index_file = Path(__file__).resolve().parent.parent / "public" / "index.html"
+        if not index_file.is_file():
+            raise HTTPException(404, "frontend_served_by_cdn")
+        return FileResponse(index_file, media_type="text/html", headers={"Cache-Control": "no-store"})
 
     cancel_events: dict[str, asyncio.Event] = {}
     run_locks: dict[tuple, asyncio.Lock] = {}
@@ -354,10 +363,12 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
     if rt.pack.spec.name == "enterprisex":
         register_enterprisex_routes(app, rt, principal, need)
 
-    # Keep the asset mount narrow. An application-wide mount at "/" would turn
-    # unknown POST API paths into 405 responses instead of normal FastAPI 404s.
-    # Vercel also promotes public/assets/** to its static CDN.
-    app.mount("/assets", StaticFiles(directory="public/assets"), name="frontend-assets")
+    # Vercel serves public/assets/** from its CDN and may omit public/ from
+    # the Python function bundle. Mount a local fallback only when the directory
+    # actually exists; never let a missing static directory prevent API startup.
+    assets_dir = Path(__file__).resolve().parent.parent / "public" / "assets"
+    if assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend-assets")
 
     return app
 
