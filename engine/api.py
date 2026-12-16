@@ -10,7 +10,8 @@ import uuid
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
+from html import escape as html_escape
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import __version__
@@ -71,6 +72,50 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
     app = FastAPI(title=f"{rt.pack.spec.title} API", version=__version__,
                   description=rt.pack.spec.description + "\n\nGenerated text is labelled and never presented as verified fact.")
     app.state.rt = rt
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False, tags=["ops"])
+    def home():
+        """Small landing page for the API deployment; the Streamlit UI runs separately."""
+        title = html_escape(rt.pack.spec.title)
+        page = f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{title} · AI Core Engine</title>
+  <style>
+    :root {{ color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }}
+    body {{ margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f4f7fb; color: #172033; }}
+    main {{ box-sizing: border-box; width: min(720px, calc(100% - 32px)); padding: 36px; border: 1px solid #dfe6f0; border-radius: 20px; background: white; box-shadow: 0 18px 55px rgba(25, 43, 71, .08); }}
+    .eyebrow {{ color: #526782; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }}
+    h1 {{ margin: 12px 0; font-size: clamp(28px, 5vw, 42px); letter-spacing: -.04em; }}
+    p {{ color: #526178; line-height: 1.65; }}
+    nav {{ display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0; }}
+    a {{ display: inline-block; padding: 11px 15px; border: 1px solid #d8e1ee; border-radius: 10px; color: #1d4ed8; font-weight: 650; text-decoration: none; }}
+    a.primary {{ color: white; border-color: #1d4ed8; background: #1d4ed8; }}
+    code {{ padding: 2px 6px; border-radius: 5px; background: #f0f3f8; }}
+    footer {{ padding-top: 18px; border-top: 1px solid #edf1f6; color: #738198; font-size: 13px; }}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">AI Core Engine · API service</div>
+    <h1>{title}</h1>
+    <p>The backend is deployed and responding. This Vercel project serves the FastAPI API; the interactive Streamlit workspace is a separate UI process.</p>
+    <nav aria-label="API resources">
+      <a class="primary" href="/docs">Open API documentation</a>
+      <a href="/healthz">Health check</a>
+      <a href="/readyz">Readiness check</a>
+      <a href="/openapi.json">OpenAPI schema</a>
+    </nav>
+    <p>Versioned business endpoints are under <code>/v1</code> and protected endpoints require a bearer token.</p>
+    <footer>AI Core Engine · API version {__version__}</footer>
+  </main>
+</body>
+</html>"""
+        return HTMLResponse(page, headers={"Cache-Control": "no-store"})
+
     cancel_events: dict[str, asyncio.Event] = {}
     run_locks: dict[tuple, asyncio.Lock] = {}
 
