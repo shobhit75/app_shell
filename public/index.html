@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a2b">
+  <meta name="description" content="A secure, multi-domain AI workspace powered by the AI Core Engine.">
+  <title>AI Core Engine · Workspace</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="AI Core Engine home">
+        <span class="brand-mark">C<span>·</span>E</span>
+        <span class="brand-copy"><strong>CORE ENGINE</strong><small>AI WORKSPACE</small></span>
+      </a>
+
+      <div class="sidebar-section-label">WORKSPACE</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="overview"><span class="nav-icon">◫</span><span>Overview</span></button>
+        <button class="nav-item" data-view="assistant"><span class="nav-icon">✳</span><span>Assistant</span></button>
+        <button class="nav-item" data-view="agents"><span class="nav-icon">◇</span><span>Agent actions</span></button>
+        <button class="nav-item" data-view="records"><span class="nav-icon">▤</span><span>Records</span></button>
+        <button class="nav-item" data-view="approvals"><span class="nav-icon">✓</span><span>Approvals</span></button>
+        <button class="nav-item" data-view="audit"><span class="nav-icon">⌁</span><span>Audit &amp; ops</span></button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="connection-card">
+          <span class="status-dot" id="api-dot"></span>
+          <span><strong id="api-status">Checking API</strong><small id="api-detail">Connecting to this deployment</small></span>
+        </div>
+        <div class="user-card">
+          <div class="avatar" id="user-avatar">?</div>
+          <div class="user-copy"><strong id="user-name">Not signed in</strong><small id="user-role">Select a demo role</small></div>
+          <button id="logout-btn" class="icon-button" type="button" aria-label="Sign out" title="Sign out" hidden>↗</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <div>
+          <div class="breadcrumb">AI CORE ENGINE <span>/</span> <b id="breadcrumb-current">OVERVIEW</b></div>
+          <h1 id="page-title">Workspace overview</h1>
+        </div>
+        <div class="topbar-meta">
+          <span class="meta-pill" id="provider-pill">API CHECKING</span>
+          <span class="meta-pill domain-pill" id="domain-pill">DOMAIN LOADING</span>
+        </div>
+      </header>
+
+      <section id="login-screen" class="login-layout">
+        <div class="login-intro">
+          <div class="eyebrow">ONE ENGINE · NINE DOMAIN PACKS</div>
+          <h2>Work across your<br><em>business workflows.</em></h2>
+          <p>Grounded answers, role-scoped records and approval-gated agent actions in one workspace.</p>
+          <div class="login-feature-list">
+            <div><span>01</span><strong>Grounded assistant</strong><small>Answers with record citations and clear uncertainty.</small></div>
+            <div><span>02</span><strong>Human-in-the-loop actions</strong><small>Write operations wait for an authorized approval.</small></div>
+            <div><span>03</span><strong>Audit visibility</strong><small>Inspect records, approvals and operational signals.</small></div>
+          </div>
+        </div>
+
+        <div class="login-card">
+          <div class="card-kicker">SECURE WORKSPACE ACCESS</div>
+          <h2>Sign in to continue</h2>
+          <p class="muted">Choose a tenant and a role enabled by the active domain pack.</p>
+          <form id="login-form">
+            <label for="tenant-select">Tenant</label>
+            <select id="tenant-select" name="tenant" required>
+              <option value="acme">Acme Corporation</option>
+              <option value="globex">Globex</option>
+            </select>
+            <label for="role-select">Workspace role</label>
+            <select id="role-select" name="role" required disabled>
+              <option value="">Loading roles…</option>
+            </select>
+            <label for="user-id">User ID</label>
+            <input id="user-id" name="user" maxlength="80" autocomplete="username" placeholder="e.g. analyst-01" value="demo-user" required>
+            <button id="login-submit" class="primary-button full-width" type="submit" disabled>Continue to workspace <span>→</span></button>
+            <div id="login-error" class="form-message" role="alert" aria-live="polite"></div>
+          </form>
+          <div class="login-footnote"><span class="lock-symbol">⌑</span><span>This instance uses the API's development-role login when enabled. Vercel team SSO may also be required.</span></div>
+        </div>
+      </section>
+
+      <section id="workspace" hidden>
+        <div class="view-panel active" id="view-overview">
+          <div class="welcome-banner">
+            <div class="welcome-copy">
+              <div class="eyebrow light-eyebrow">ACTIVE DOMAIN WORKSPACE</div>
+              <h2 id="domain-title">Your domain workspace</h2>
+              <p id="domain-description">The shared AI Core Engine is loading this domain pack.</p>
+              <div class="welcome-tags"><span id="active-role-tag">ROLE</span><span id="runtime-mode-tag">RUNTIME</span><span id="active-domain-tag">DOMAIN</span></div>
+            </div>
+            <div class="welcome-emblem"><span>◈</span><small>AI CORE<br>ENGINE</small></div>
+          </div>
+
+          <div class="stat-grid">
+            <article class="stat-card"><div class="stat-label">ACTIVE DOMAIN</div><strong id="stat-domain">—</strong><small>Configured on this deployment</small></article>
+            <article class="stat-card"><div class="stat-label">YOUR ROLE</div><strong id="stat-role">—</strong><small id="stat-scope-count">Role-scoped access</small></article>
+            <article class="stat-card"><div class="stat-label">INSTALLED PACKS</div><strong id="stat-app-count">—</strong><small>Available in the repository</small></article>
+            <article class="stat-card"><div class="stat-label">AI PROVIDER</div><strong id="stat-provider">—</strong><small id="stat-provider-note">Runtime configuration</small></article>
+          </div>
+
+          <div class="section-heading">
+            <div><div class="eyebrow">APPLICATION ROSTER</div><h2>Domain workspaces</h2></div>
+            <span class="section-note">One active runtime per deployment</span>
+          </div>
+          <div id="app-catalog" class="app-catalog"></div>
+
+          <div class="notice-card">
+            <span class="notice-icon">i</span>
+            <div><strong>Deployment and data boundary</strong><p id="runtime-notice">Checking runtime configuration.</p></div>
+          </div>
+        </div>
+
+        <div class="view-panel" id="view-assistant">
+          <div class="section-heading"><div><div class="eyebrow">RETRIEVAL-AUGMENTED ASSISTANCE</div><h2>Ask your workspace</h2></div><span class="section-note">Answers are grounded in authorized records</span></div>
+          <div class="assistant-layout">
+            <div class="chat-card">
+              <div class="chat-header"><div><strong>Domain assistant</strong><small id="assistant-subtitle">Ready when you are</small></div><span class="live-indicator">● READY</span></div>
+              <div id="chat-messages" class="chat-messages">
+                <div class="message assistant-message"><div class="message-avatar">✳</div><div class="message-body"><div class="message-author">CORE ASSISTANT</div><p>Ask a question about records you are permitted to access. I will cite the source records and label generated suggestions.</p></div></div>
+              </div>
+              <form id="ask-form" class="ask-form">
+                <textarea id="ask-input" rows="2" maxlength="2000" placeholder="Ask a question about your authorized records…" required></textarea>
+                <div class="ask-toolbar"><span>Enter to send · Shift+Enter for a new line</span><button class="primary-button" type="submit" id="ask-submit">Send question <span>↑</span></button></div>
+              </form>
+            </div>
+            <aside class="side-info-card"><div class="eyebrow">HOW IT WORKS</div><div class="info-step"><b>01</b><span><strong>Retrieve</strong><small>Searches records available to your role.</small></span></div><div class="info-step"><b>02</b><span><strong>Ground</strong><small>Uses retrieved context rather than guessing facts.</small></span></div><div class="info-step"><b>03</b><span><strong>Explain</strong><small>Returns citations, confidence and warnings.</small></span></div><div class="side-info-foot">Generated answers are suggestions, not verified business facts.</div></aside>
+          </div>
+        </div>
+
+        <div class="view-panel" id="view-agents">
+          <div class="section-heading"><div><div class="eyebrow">TOOL-ENABLED WORKFLOWS</div><h2>Agent actions</h2></div><span class="section-note">Write actions require human approval</span></div>
+          <div class="two-column">
+            <div class="content-card"><div class="card-kicker">NEW AGENT RUN</div><h3>Describe the task</h3><p class="muted">The agent can inspect authorized records and propose supported tool actions. It cannot bypass approval gates.</p><form id="agent-form"><label for="agent-question">What should the agent do?</label><textarea id="agent-question" rows="4" maxlength="2000" placeholder="Describe a task, for example: review the current records and identify the items that need attention." required></textarea><button class="primary-button" type="submit" id="agent-submit">Start agent run <span>→</span></button></form></div>
+            <div class="content-card"><div class="card-kicker">AVAILABLE TOOLS</div><h3>Role-permitted tools</h3><div id="tool-list" class="tool-list"><p class="muted">Sign in to view tools enabled for your role.</p></div></div>
+          </div>
+          <div class="content-card result-card"><div class="section-heading compact"><div><div class="eyebrow">LATEST EXECUTION</div><h3>Agent run result</h3></div><span id="agent-run-status" class="meta-pill">NO RUN YET</span></div><div id="agent-result" class="empty-state">Your agent's execution trace and approval status will appear here.</div></div>
+        </div>
+
+        <div class="view-panel" id="view-records">
+          <div class="section-heading"><div><div class="eyebrow">NON-AI WORKFLOW DATA</div><h2>Authorized records</h2></div><button class="secondary-button" id="refresh-records" type="button">↻ Refresh</button></div>
+          <div class="content-card"><div id="records-list" class="records-list"><div class="empty-state">Sign in to load records.</div></div></div>
+        </div>
+
+        <div class="view-panel" id="view-approvals">
+          <div class="section-heading"><div><div class="eyebrow">HUMAN-IN-THE-LOOP CONTROL</div><h2>Approval queue</h2></div><button class="secondary-button" id="refresh-approvals" type="button">↻ Refresh</button></div>
+          <div id="approvals-list" class="approval-list"><div class="empty-state">Sign in with an approval-enabled role to inspect this queue.</div></div>
+        </div>
+
+        <div class="view-panel" id="view-audit">
+          <div class="section-heading"><div><div class="eyebrow">OBSERVABILITY &amp; GOVERNANCE</div><h2>Audit and operations</h2></div><button class="secondary-button" id="refresh-audit" type="button">↻ Refresh</button></div>
+          <div class="stat-grid ops-grid">
+            <article class="stat-card"><div class="stat-label">P95 LATENCY</div><strong id="ops-latency">—</strong><small>Milliseconds, in this function instance</small></article>
+            <article class="stat-card"><div class="stat-label">TOKENS USED TODAY</div><strong id="ops-tokens">—</strong><small id="ops-token-budget">Tenant budget</small></article>
+            <article class="stat-card"><div class="stat-label">OPS ALERTS</div><strong id="ops-alert-count">—</strong><small>Current metrics snapshot</small></article>
+          </div>
+          <div class="content-card"><div class="card-kicker">AUDIT TRAIL</div><h3>Recent events</h3><div id="audit-list" class="records-list"><div class="empty-state">Sign in with an audit-enabled role to inspect events.</div></div></div>
+          <div id="ops-alerts" class="alert-list"></div>
+        </div>
+      </section>
+
+      <footer class="page-footer"><span>AI CORE ENGINE</span><span>Role-scoped · Auditable · Human-approved</span><a href="/docs" target="_blank" rel="noreferrer">API documentation ↗</a></footer>
+    </main>
+  </div>
+</body>
+</html>
