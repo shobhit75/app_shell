@@ -22,6 +22,8 @@ def test_root_serves_vercel_workspace(domain):
     assert client.get("/assets/styles.css").status_code == 200
     assert client.get("/healthz").json()["status"] == "ok"
     assert client.get("/docs").status_code == 200
+    # A narrow static mount must not turn unknown POST API routes into 405.
+    assert client.post("/v1/unknown-route", json={}).status_code == 404
 
 
 def test_public_catalog_lists_installed_domains_and_marks_active(domain):
