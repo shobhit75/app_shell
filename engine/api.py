@@ -69,6 +69,14 @@ def _err(status: int, code: str, message: str, cid: str) -> JSONResponse:
                         headers={"X-Correlation-ID": cid})
 
 
+def _mount_frontend_assets(app: FastAPI, assets_dir: Path) -> bool:
+    """Mount a local static fallback only when Vercel has included the directory."""
+    if not assets_dir.is_dir():
+        return False
+    app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend-assets")
+    return True
+
+
 def create_app(settings: Settings | None = None, runtime: Runtime | None = None) -> FastAPI:
     rt = runtime or build_runtime(settings)
     s = rt.settings
@@ -367,8 +375,7 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
     # the Python function bundle. Mount a local fallback only when the directory
     # actually exists; never let a missing static directory prevent API startup.
     assets_dir = Path(__file__).resolve().parent.parent / "public" / "assets"
-    if assets_dir.is_dir():
-        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend-assets")
+    _mount_frontend_assets(app, assets_dir)
 
     return app
 
