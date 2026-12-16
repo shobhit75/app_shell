@@ -7,10 +7,23 @@ A multi-domain engine for grounded, secure, agentic AI features. **~95% of the c
 | Shared (never edited per project) | Per domain (`domains/<name>/`) |
 |---|---|
 | FastAPI backend `engine/api.py` (versioned `/v1`) | `domain.yaml` – entities, ≥5 roles → scopes, tool contracts, synthetic spec |
-| Streamlit UI shell `ui/app.py` | `logic.py` – `ai_logic()` (verified facts) + tool implementations (+ compensators) |
+| Vercel browser workspace `public/` + optional Streamlit developer shell `ui/app.py` | `logic.py` – `ai_logic()` (verified facts) + tool implementations (+ compensators) |
 | RAG, safety, LLM boundary, multi-agent orchestrator, tool gateway | `data/` – versioned synthetic dataset, golden set, `MANIFEST.json` (provenance) |
 | `pytest` suite (parametrized over every domain) | |
 | GitHub Actions CI/CD, Marp deck generator, Docker | |
+
+## Vercel-hosted browser workspace
+
+The browser workspace is served from `public/` by the same FastAPI application that serves the versioned API. Vercel serves the static files through its CDN while API endpoints remain on the FastAPI function. The frontend uses same-origin `/v1` requests, so a separate frontend project and CORS configuration are not required.
+
+- `/` — responsive workspace and domain-pack catalogue.
+- `/v1/apps` — installed domain packs, with the active runtime clearly marked.
+- `/v1/dev/roles` and `/v1/dev/token` — demo role sign-in only when development auth is enabled.
+- `/docs`, `/healthz`, `/readyz` — API documentation and health checks.
+
+The deployment runs **one active domain per FastAPI runtime**. Other packs appear in the catalogue as installed, not as separately running applications. Set `APP_DOMAIN` for a domain-specific deployment. The UI never pretends that selecting a catalogue tile switches the server runtime.
+
+See [Vercel workspace deployment and security notes](docs/VERCEL-WORKSPACE.md). The Streamlit shell remains available for local development; it is not the hosted Vercel frontend.
 
 ## Quick start (no API key, no network)
 ```bash

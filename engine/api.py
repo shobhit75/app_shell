@@ -10,19 +10,21 @@ import uuid
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from html import escape as html_escape
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import __version__
 from .agent import AgentState
 from .auth import AuthError, Principal, issue_token, verify_token
 from .config import Settings
+from .domain import list_domains
 from .obs import budget_alerts
 from .runtime import Runtime, build_runtime
 from .store import IdempotencyConflict
 from .tools import ToolError
 from .erp_api import register_enterprisex_routes
+import yaml
 
 API_PREFIX = "/v1"
 
@@ -73,48 +75,10 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
                   description=rt.pack.spec.description + "\n\nGenerated text is labelled and never presented as verified fact.")
     app.state.rt = rt
 
-    @app.get("/", response_class=HTMLResponse, include_in_schema=False, tags=["ops"])
+    @app.get("/", response_class=FileResponse, include_in_schema=False, tags=["ops"])
     def home():
-        """Small landing page for the API deployment; the Streamlit UI runs separately."""
-        title = html_escape(rt.pack.spec.title)
-        page = f"""<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <title>{title} · AI Core Engine</title>
-  <style>
-    :root {{ color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }}
-    body {{ margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f4f7fb; color: #172033; }}
-    main {{ box-sizing: border-box; width: min(720px, calc(100% - 32px)); padding: 36px; border: 1px solid #dfe6f0; border-radius: 20px; background: white; box-shadow: 0 18px 55px rgba(25, 43, 71, .08); }}
-    .eyebrow {{ color: #526782; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }}
-    h1 {{ margin: 12px 0; font-size: clamp(28px, 5vw, 42px); letter-spacing: -.04em; }}
-    p {{ color: #526178; line-height: 1.65; }}
-    nav {{ display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0; }}
-    a {{ display: inline-block; padding: 11px 15px; border: 1px solid #d8e1ee; border-radius: 10px; color: #1d4ed8; font-weight: 650; text-decoration: none; }}
-    a.primary {{ color: white; border-color: #1d4ed8; background: #1d4ed8; }}
-    code {{ padding: 2px 6px; border-radius: 5px; background: #f0f3f8; }}
-    footer {{ padding-top: 18px; border-top: 1px solid #edf1f6; color: #738198; font-size: 13px; }}
-  </style>
-</head>
-<body>
-  <main>
-    <div class="eyebrow">AI Core Engine · API service</div>
-    <h1>{title}</h1>
-    <p>The backend is deployed and responding. This Vercel project serves the FastAPI API; the interactive Streamlit workspace is a separate UI process.</p>
-    <nav aria-label="API resources">
-      <a class="primary" href="/docs">Open API documentation</a>
-      <a href="/healthz">Health check</a>
-      <a href="/readyz">Readiness check</a>
-      <a href="/openapi.json">OpenAPI schema</a>
-    </nav>
-    <p>Versioned business endpoints are under <code>/v1</code> and protected endpoints require a bearer token.</p>
-    <footer>AI Core Engine · API version {__version__}</footer>
-  </main>
-</body>
-</html>"""
-        return HTMLResponse(page, headers={"Cache-Control": "no-store"})
+        """Serve the static browser workspace entrypoint."""
+        return FileResponse("public/index.html", media_type="text/html", headers={"Cache-Control": "no-store"})
 
     cancel_events: dict[str, asyncio.Event] = {}
     run_locks: dict[tuple, asyncio.Lock] = {}
@@ -179,6 +143,21 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
                 "ai_enabled": s.ai_enabled, "agent_enabled": s.agent_enabled, "provider": s.llm_provider,
                 "embed_version": rt.embedder.version}
         return JSONResponse(body, status_code=200 if ok else 503)
+
+    @app.get(f"{API_PREFIX}/apps", tags=["domain"], summary="Installed domain packs and the active runtime")
+    def apps():
+        """Public, non-customer-data catalogue. Only the active pack is served by this runtime."""
+        domain_root = rt.pack.path.parent
+        installed = []
+        for name in list_domains(domain_root):
+            definition = yaml.safe_load((domain_root / name / "domain.yaml").read_text(encoding="utf-8"))
+            installed.append({
+                "name": name,
+                "title": definition.get("title", name),
+                "description": definition.get("description", ""),
+                "active": name == rt.pack.spec.name,
+            })
+        return {"active_domain": rt.pack.spec.name, "apps": installed}
 
     @app.get("/metrics", response_class=PlainTextResponse, tags=["ops"])
     def metrics():
@@ -374,6 +353,11 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
 
     if rt.pack.spec.name == "enterprisex":
         register_enterprisex_routes(app, rt, principal, need)
+
+    # Keep the asset mount narrow. An application-wide mount at "/" would turn
+    # unknown POST API paths into 405 responses instead of normal FastAPI 404s.
+    # Vercel also promotes public/assets/** to its static CDN.
+    app.mount("/assets", StaticFiles(directory="public/assets"), name="frontend-assets")
 
     return app
 
