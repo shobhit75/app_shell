@@ -16,10 +16,10 @@ def test_root_serves_vercel_workspace(domain):
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
     assert "AI Core Engine" in response.text
-    assert "/app.js" in response.text
-    assert "/styles.css" in response.text
-    assert client.get("/app.js").status_code == 200
-    assert client.get("/styles.css").status_code == 200
+    assert "/assets/app.js" in response.text
+    assert "/assets/styles.css" in response.text
+    assert client.get("/assets/app.js").status_code == 200
+    assert client.get("/assets/styles.css").status_code == 200
     assert client.get("/healthz").json()["status"] == "ok"
     assert client.get("/docs").status_code == 200
 
