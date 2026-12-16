@@ -1,11 +1,31 @@
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from conftest import make_rt
-from engine.api import create_app
+from engine.api import _mount_frontend_assets, create_app
 
 
 def client_for(domain):
     return TestClient(create_app(runtime=make_rt(domain)))
+
+
+def test_frontend_assets_mount_is_optional_for_vercel_bundle(tmp_path):
+    app = FastAPI()
+    missing_assets = tmp_path / "public" / "assets"
+
+    # Vercel may externalize public/ files to its CDN and omit them from the
+    # Python function bundle. That must not make FastAPI startup fail.
+    assert _mount_frontend_assets(app, missing_assets) is False
+    assert not any(getattr(route, "name", None) == "frontend-assets" for route in app.routes)
+
+    # Local development and test bundles still get a convenient ASGI fallback.
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    (assets / "probe.js").write_text("console.log('ok')", encoding="utf-8")
+    assert _mount_frontend_assets(app, assets) is True
+    response = TestClient(app).get("/assets/probe.js")
+    assert response.status_code == 200
+    assert response.text == "console.log('ok')"
 
 
 def test_root_serves_vercel_workspace(domain):
